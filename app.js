@@ -13,6 +13,8 @@
   let currentPage = 1;
   let pageSize = 10; // adaptive; recalculated per render
   let lastViewportH = window.innerHeight;
+  let lastViewportW = window.innerWidth;
+  let cachedSampleHeight = null;
   const history = [];
   const REDO_DISABLED = []; // placeholder if future redo; not used now
   const HISTORY_LIMIT = 200;
@@ -168,8 +170,8 @@
       const footerH = footer ? footer.getBoundingClientRect().height : 0;
       const paginationReserve = 40; // assume pagination height
       const available = Math.max(120, window.innerHeight - listTop - footerH - paginationReserve - 24);
-      let sampleHeight = 70;
-      if (data.length) {
+      let sampleHeight = cachedSampleHeight || 70;
+      if (!cachedSampleHeight && data.length) {
         const probe = els.template.content.firstElementChild.cloneNode(true);
         probe.style.visibility = 'hidden';
         probe.style.position = 'absolute';
@@ -179,6 +181,7 @@
         els.list.appendChild(probe);
         sampleHeight = probe.getBoundingClientRect().height || sampleHeight;
         els.list.removeChild(probe);
+        cachedSampleHeight = sampleHeight;
       }
       pageSize = Math.max(1, Math.floor(available / sampleHeight));
     } catch (e) {
@@ -603,6 +606,12 @@
       lastViewportH = window.innerHeight;
       clearTimeout(resizeTO);
       resizeTO = setTimeout(() => { currentPage = 1; renderList(); }, 120);
+    });
+    window.addEventListener('resize', () => {
+      if (Math.abs(window.innerWidth - lastViewportW) > 80) {
+        lastViewportW = window.innerWidth;
+        cachedSampleHeight = null; // invalidate on major width change
+      }
     });
     // Undo button
     els.undoBtn.addEventListener('click', undo);
