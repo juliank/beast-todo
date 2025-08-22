@@ -460,7 +460,7 @@
     if (els.pageInfo) {
       const startIdx = (currentPage - 1) * pageSize + 1;
       const endIdx = startIdx + pageItemsCount - 1;
-      els.pageInfo.textContent = `Page ${currentPage}/${totalPages} • ${startIdx}-${endIdx} of ${totalItems}`;
+  els.pageInfo.textContent = `Page ${currentPage}/${totalPages} (${startIdx}-${endIdx} of ${totalItems})`;
     }
     if (els.pagePrev) {
       const dis = currentPage <= 1;
