@@ -9,6 +9,8 @@
   let todos = [];
   let currentFilter = 'all'; // all | active | completed
   let dragSrcEl = null;
+  let currentPage = 1;
+  const PAGE_SIZE = 10;
   const history = [];
   const REDO_DISABLED = []; // placeholder if future redo; not used now
 
@@ -42,6 +44,10 @@
   };
   els.themeToggle = document.getElementById('theme-toggle');
   els.sortDue = document.getElementById('sort-due');
+  els.pagination = document.getElementById('pagination');
+  els.pagePrev = document.getElementById('page-prev');
+  els.pageNext = document.getElementById('page-next');
+  els.pageInfo = document.getElementById('page-info');
 
   function load() {
     try {
@@ -125,14 +131,21 @@
   pushHistory({ type: 'reorder', id: item.id, from: fromIndex, to: toIndex });
   }
 
-  function setFilter(filter) { currentFilter = filter; renderList(); }
+  function setFilter(filter) { currentFilter = filter; currentPage = 1; renderList(); }
 
   function filteredTodos() {
+    let arr;
     switch (currentFilter) {
-      case 'active': return todos.filter(t => !t.completed);
-      case 'completed': return todos.filter(t => t.completed);
-      default: return todos;
+      case 'active': arr = todos.filter(t => !t.completed); break;
+      case 'completed': arr = todos.filter(t => t.completed); break;
+      default: arr = todos.slice();
     }
+    if (currentFilter !== 'completed') {
+      const active = arr.filter(t => !t.completed);
+      const done = arr.filter(t => t.completed);
+      arr = [...active, ...done];
+    }
+    return arr;
   }
 
   function updateCount() {
@@ -208,13 +221,18 @@
     const list = els.list;
     list.innerHTML = '';
     const data = filteredTodos();
+    const totalItems = data.length;
+    const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+    if (currentPage > totalPages) currentPage = totalPages;
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const pageItems = data.slice(start, start + PAGE_SIZE);
     if (!data.length) {
       els.empty.hidden = false;
     } else {
       els.empty.hidden = true;
     }
 
-    data.forEach(todo => {
+    pageItems.forEach(todo => {
       const li = els.template.content.firstElementChild.cloneNode(true);
       li.dataset.id = todo.id;
       if (todo.completed) li.classList.add('completed');
@@ -354,7 +372,14 @@
 
       list.appendChild(li);
     });
-
+    if (els.pagination) {
+      els.pagination.hidden = totalItems <= PAGE_SIZE;
+      if (!els.pagination.hidden) {
+        els.pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+        els.pagePrev.disabled = currentPage === 1;
+        els.pageNext.disabled = currentPage === totalPages;
+      }
+    }
     updateCount();
   }
 
@@ -467,6 +492,10 @@
         pushHistory({ type: 'import', prev }); // reuse import undo semantics (restores full list order)
         setStatus('Sorted by due date');
       });
+    }
+    if (els.pagination) {
+      els.pagePrev.addEventListener('click', () => { if (currentPage>1) { currentPage--; renderList(); } });
+      els.pageNext.addEventListener('click', () => { currentPage++; renderList(); });
     }
     // Undo button
     els.undoBtn.addEventListener('click', undo);

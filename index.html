@@ -48,6 +48,11 @@
       <h2 id="list-heading" class="visually-hidden">Task list</h2>
       <p id="empty-message" class="empty" role="status" aria-live="polite">No tasks yet. Add one above.</p>
       <ul id="todo-list" class="todo-list" role="list" aria-live="polite" aria-label="Todo items"></ul>
+      <nav id="pagination" class="pagination" aria-label="Pagination" hidden>
+        <button type="button" id="page-prev" class="secondary" aria-label="Previous page" disabled>Prev</button>
+        <span id="page-info" aria-live="polite"></span>
+        <button type="button" id="page-next" class="secondary" aria-label="Next page" disabled>Next</button>
+      </nav>
     </section>
   </main>
   <footer class="app-footer" role="contentinfo">
