@@ -1,8 +1,9 @@
 import { STORAGE_KEY, THEME_KEY, GROUP_KEY, ACTION, LAYOUT } from './constants.js';
+console.log('[BeastTODO] main.js module loaded');
 import { loadTodos, saveTodos } from './storage.js';
 import { loadBooleanPref, saveBooleanPref, loadPref, savePref } from './prefs.js';
 import { State } from './state.js';
-import { isValidDateString, isOverdue } from './util.js';
+import { isValidDateString } from './util.js';
 import { render } from './view.js';
 
 let stateManager;
@@ -176,6 +177,7 @@ function exitEdit(li){ const form = li.querySelector('.edit-form'); const view =
 function submitEdit(li, id){ const title = li.querySelector('.edit-title').value.trim(); if(!title){ li.querySelector('.edit-title').focus(); return; } const desc = li.querySelector('.edit-description').value.trim(); const dueInput = li.querySelector('.edit-due'); const due = dueInput && dueInput.value ? dueInput.value : null; stateManager.update(id,{ title, description: desc, due }); rerender(); const target = [...els.list.children].find(c=>c.dataset.id===id); if(target){ const btn=target.querySelector('button.edit'); if(btn) btn.focus(); } }
 
 function init(){
+  console.log('[BeastTODO] init start');
   // Collect elements
   els.form = q('todo-form'); els.title=q('title'); els.description=q('description'); els.due=q('due'); els.list=q('todo-list'); els.empty=q('empty-message'); els.count=q('count'); els.template=q('todo-item-template'); els.clearCompleted=q('clear-completed'); els.exportBtn=q('export-json'); els.importBtn=q('import-json'); els.importFile=q('import-file'); els.status=q('status'); els.undoBtn=q('undo-btn'); els.themeToggle=q('theme-toggle'); els.sortDue=q('sort-due'); els.pagination=q('pagination'); els.pagePrev=q('page-prev'); els.pageNext=q('page-next'); els.pageInfo=q('page-info'); els.filterRadios=document.querySelectorAll('input[name="filter"]');
   // Load
@@ -189,6 +191,8 @@ function init(){
   rerender();
   // Enable add button logic
   const addBtn = document.getElementById('add-btn'); if(addBtn) addBtn.disabled = !els.title.value.trim();
+  document.body.dataset.todoBoot = 'module';
+  console.log('[BeastTODO] init complete, todos:', stateManager.todos.length);
 }
 
 document.addEventListener('DOMContentLoaded', init);
