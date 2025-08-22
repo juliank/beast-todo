@@ -60,13 +60,13 @@
   </main>
   <footer class="app-footer" role="contentinfo">
     <p><span id="count"></span></p>
-  <p class="small">Reorder by drag & drop or use Move ↑ / Move ↓ buttons. Data stays in this browser only.</p>
+  <p id="reorder-help" class="small">Reorder by drag & drop or with ↑ / ↓ on the handle (All view only) or use Move ↑ / Move ↓ buttons. Data stays in this browser only.</p>
   <p id="status" class="small" role="status" aria-live="polite" aria-atomic="true"></p>
   </footer>
 
   <template id="todo-item-template">
     <li class="todo-item" draggable="true">
-      <div class="drag-handle" role="button" tabindex="0" aria-label="Drag to reorder" title="Drag to reorder" aria-grabbed="false">⋮⋮</div>
+  <div class="drag-handle" role="button" tabindex="0" aria-label="Reorder task (drag or arrow keys)" title="Reorder (drag or ↑/↓)" aria-describedby="reorder-help" aria-grabbed="false">⋮⋮</div>
       <div class="checkbox-wrap">
         <input type="checkbox" class="toggle" aria-label="Mark complete" />
       </div>
