@@ -72,12 +72,20 @@ function updatePagination(meta){
 }
 
 function rerender(){
-  const visible = getVisibleTodos();
-  computePageSize(visible);
-  const meta = render({ state: stateManager, elements: els, opts: { todos: visible, currentFilter, pageSize, currentPage, groupCompletedLast } });
-  updatePagination(meta);
-  updateCount();
-  syncUndoBtn();
+  try {
+    const visible = getVisibleTodos();
+    computePageSize(visible);
+    const meta = render({ state: stateManager, elements: els, opts: { todos: visible, currentFilter, pageSize, currentPage, groupCompletedLast } });
+    updatePagination(meta);
+    updateCount();
+    syncUndoBtn();
+    if (stateManager.todos.length && !meta.totalItems) {
+      console.warn('Diagnostic: todos loaded but meta.totalItems=0', stateManager.todos);
+    }
+  } catch (err) {
+    console.error('Render failed', err);
+    announce('Render failed');
+  }
 }
 
 function syncUndoBtn(){ if (els.undoBtn) els.undoBtn.disabled = stateManager.history.length===0; }
@@ -150,6 +158,7 @@ function initEvents(){
     else if (btn.classList.contains('cancel')) { exitEdit(li); announce('Edit cancelled'); }
   });
   els.list.addEventListener('change', e => { if (e.target.classList.contains('toggle')) { const li = e.target.closest('li.todo-item'); const id=li.dataset.id; stateManager.update(id,{ completed: e.target.checked }); rerender(); }});
+  els.list.addEventListener('submit', e => { const form = e.target.closest('form.edit-form'); if (!form) return; e.preventDefault(); const li = form.closest('li.todo-item'); if (!li) return; submitEdit(li, li.dataset.id); });
   // Drag & drop only when all filter
   els.list.addEventListener('dragstart', e => { if(currentFilter!=='all') return; const li=e.target.closest('li.todo-item'); if(!li) return; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', li.dataset.id); li.classList.add('dragging'); });
   els.list.addEventListener('dragend', e => { const li=e.target.closest('li.todo-item'); if(li) li.classList.remove('dragging'); els.list.querySelectorAll('.over').forEach(el=>el.classList.remove('over')); });
