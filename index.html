@@ -99,5 +99,19 @@
   </template>
 
   <script type="module" src="main.js"></script>
+  <script>
+    // Legacy fallback loader: if modules fail (older browser / file:// restriction) load legacy bundle.
+    (function(){
+      var forced = /[?&]legacy=1/.test(location.search);
+      if(forced){ loadLegacy(); return; }
+      // Detect very old browsers without dynamic import support
+      try { new Function('import(\'data:text/javascript,export default {}\')'); } catch { loadLegacy(); return; }
+      // If module boot flag not set within a short timeout, assume failure
+      setTimeout(function(){
+        if(!document.body.dataset.todoBoot){ loadLegacy(); }
+      }, 700);
+      function loadLegacy(){ if(document.getElementById('legacy-bundle')) return; var s=document.createElement('script'); s.src='legacy.js'; s.id='legacy-bundle'; s.defer=true; document.head.appendChild(s); console.log('[BeastTODO] Loaded legacy fallback'); }
+    })();
+  </script>
 </body>
 </html>

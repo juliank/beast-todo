@@ -1,6 +1,16 @@
 # Beast TODO
 
-A minimal, accessible, offline-first TODO list implemented with only vanilla HTML, CSS, and JavaScript. No build step or dependencies. Just open `index.html`.
+A minimal, accessible, offline-first TODO list implemented with only vanilla HTML, CSS, and JavaScript.
+
+## Quick Start
+1. (Recommended) Serve over a tiny local HTTP server so ES modules work everywhere:
+	- Python 3: `python -m http.server 8000` then visit http://localhost:8000/
+	- Node (npx): `npx http-server -p 8000` then visit http://localhost:8000/
+	- PowerShell (Win 10+): `Start-Process powershell -ArgumentList '-NoP','-Command','Start-Process http://localhost:8000; python -m http.server 8000'`
+2. Or just double‑click `index.html`. Modern Chromium browsers usually allow module loading via `file://`; Firefox blocks cross-module `file://` imports.
+3. If opening directly and modules fail (nothing renders), the page auto-loads a `legacy.js` fallback bundle after ~700ms or immediately if you append `?legacy=1` to the URL.
+
+The legacy bundle replicates all current features in a single script (non-module) so it runs in restrictive `file://` contexts.
 
 ## Features
 - Add tasks (title required, optional description)
@@ -18,7 +28,11 @@ A minimal, accessible, offline-first TODO list implemented with only vanilla HTM
 - Responsive + supports light/dark mode via `prefers-color-scheme`
 
 ## Usage
-Open `index.html` directly in any modern browser.
+Option A (best): Run a local server (see Quick Start) and open `http://localhost:8000/`.
+
+Option B: Open `index.html` directly. If you see an empty page, force fallback with `index.html?legacy=1`.
+
+You can explicitly verify which mode loaded: open DevTools console and look for `[BeastTODO] init complete` (module) or `legacy fallback initialized` (legacy).
 
 ## Keyboard Tips
 - Focus drag handle then Arrow Up / Arrow Down to reorder
@@ -51,6 +65,16 @@ All data stays in your browser's `localStorage` under key `beast_todos_v1`.
 
 ## Browser Support
 - Modern evergreen browsers. Fallback UUID generator provided if `crypto.randomUUID` missing.
+- ES Module build (default) + automatic non-module legacy fallback (`legacy.js`).
+- Force legacy mode with the `?legacy=1` query parameter if needed.
+
+## Fallback Logic
+`index.html` loads `main.js` as a module. A small inline script then:
+1. Checks for a `?legacy=1` query → loads `legacy.js` immediately.
+2. Feature-detects dynamic import; if missing → loads legacy.
+3. Waits ~700ms for the module build to set `data-todo-boot` on `<body>`; if absent → loads legacy.
+
+This ensures the app stays usable when strict `file://` policies (notably Firefox) block module subresource requests.
 
 ## License
 MIT
