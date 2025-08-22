@@ -17,7 +17,12 @@
     empty: document.getElementById('empty-message'),
     count: document.getElementById('count'),
     filterRadios: document.querySelectorAll('input[name="filter"]'),
-    template: document.getElementById('todo-item-template')
+  template: document.getElementById('todo-item-template'),
+  clearCompleted: document.getElementById('clear-completed'),
+  exportBtn: document.getElementById('export-json'),
+  importBtn: document.getElementById('import-json'),
+  importFile: document.getElementById('import-file'),
+  status: document.getElementById('status')
   };
 
   function load() {
@@ -75,6 +80,15 @@
   function updateCount() {
     const active = todos.filter(t => !t.completed).length;
     els.count.textContent = `${active} item${active!==1?'s':''} left`;
+  }
+
+  function setStatus(msg) {
+    if (!els.status) return;
+    els.status.textContent = msg;
+    if (msg) {
+      clearTimeout(setStatus._t);
+      setStatus._t = setTimeout(() => { els.status.textContent = ''; }, 4000);
+    }
   }
 
   function renderList() {
@@ -228,6 +242,72 @@
     load();
     initFilters();
     els.form.addEventListener('submit', handleSubmit);
+    // Enter shortcut when description focused and title empty
+    els.description.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSubmit(new Event('submit', { cancelable: true }));
+      }
+    });
+
+    // Bulk: clear completed
+    els.clearCompleted.addEventListener('click', () => {
+      const completed = todos.filter(t => t.completed).length;
+      if (!completed) { setStatus('No completed tasks to clear'); return; }
+      if (confirm(`Clear ${completed} completed task${completed!==1?'s':''}?`)) {
+        todos = todos.filter(t => !t.completed);
+        persist();
+        renderList();
+        setStatus('Cleared completed tasks');
+      }
+    });
+
+    // Export JSON
+    els.exportBtn.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(todos, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'todos-export.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      setStatus('Exported JSON');
+    });
+
+    // Import JSON
+    els.importBtn.addEventListener('click', () => {
+      els.importFile.click();
+    });
+    els.importFile.addEventListener('change', () => {
+      const file = els.importFile.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data)) throw new Error('Invalid data');
+          const valid = data.filter(item => item && typeof item.title === 'string');
+          const now = Date.now();
+          // Normalize
+          todos = valid.map(v => ({
+            id: v.id && typeof v.id === 'string' ? v.id : crypto.randomUUID(),
+            title: String(v.title).trim().slice(0,200) || 'Untitled',
+            description: v.description ? String(v.description).slice(0,500) : '',
+            completed: !!v.completed,
+            createdAt: typeof v.createdAt === 'number' ? v.createdAt : now,
+            updatedAt: typeof v.updatedAt === 'number' ? v.updatedAt : now
+          }));
+          persist();
+          renderList();
+          setStatus('Imported tasks');
+        } catch(err) {
+          console.error(err);
+          setStatus('Import failed');
+        } finally {
+          els.importFile.value = '';
+        }
+      };
+      reader.readAsText(file);
+    });
     renderList();
     updateCount();
   }

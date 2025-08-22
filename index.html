@@ -15,6 +15,12 @@
       <label><input type="radio" name="filter" value="active" aria-label="Show active tasks">Active</label>
       <label><input type="radio" name="filter" value="completed" aria-label="Show completed tasks">Done</label>
     </div>
+    <div class="bulk-actions" role="group" aria-label="Bulk & data actions">
+      <button type="button" id="clear-completed" class="secondary" aria-label="Clear all completed tasks">Clear Completed</button>
+      <button type="button" id="export-json" class="secondary" aria-label="Export tasks to JSON">Export</button>
+      <button type="button" id="import-json" class="secondary" aria-label="Import tasks from JSON">Import</button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden aria-hidden="true" />
+    </div>
   </header>
   <main class="app-main" id="main" tabindex="-1">
     <section aria-labelledby="add-heading" class="add-section">
@@ -38,7 +44,8 @@
   </main>
   <footer class="app-footer" role="contentinfo">
     <p><span id="count"></span></p>
-    <p class="small">Reorder by drag & drop or use Move ↑ / Move ↓ buttons. Data stays in this browser only.</p>
+  <p class="small">Reorder by drag & drop or use Move ↑ / Move ↓ buttons. Data stays in this browser only.</p>
+  <p id="status" class="small" role="status" aria-live="polite" aria-atomic="true"></p>
   </footer>
 
   <template id="todo-item-template">
