@@ -319,9 +319,11 @@
       const dueEl = li.querySelector('[data-field="due"]');
       if (dueEl) {
         if (todo.due) {
-          const dueDate = new Date(todo.due + 'T00:00:00');
-          const today = new Date(); today.setHours(0,0,0,0);
-          const overdue = dueDate < today && !todo.completed;
+          const dueDate = new Date(todo.due + 'T00:00:00Z');
+          const today = new Date();
+          const todayUTC = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+          const dueUTC = Date.UTC(dueDate.getUTCFullYear(), dueDate.getUTCMonth(), dueDate.getUTCDate());
+          const overdue = dueUTC < todayUTC && !todo.completed;
           dueEl.textContent = 'Due ' + dueDate.toLocaleDateString();
           dueEl.classList.toggle('overdue', overdue);
         } else {
