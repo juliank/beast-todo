@@ -22,6 +22,7 @@
       <input type="file" id="import-file" accept="application/json,.json" hidden aria-hidden="true" />
   <button type="button" id="undo-btn" class="secondary" aria-label="Undo last change" disabled>Undo</button>
   <button type="button" id="theme-toggle" class="secondary" aria-label="Toggle light or dark theme">🌗 Theme</button>
+  <button type="button" id="sort-due" class="secondary" aria-label="Sort tasks by due date (earliest first)">Sort by Due</button>
     </div>
   </header>
   <main class="app-main" id="main" tabindex="-1">
@@ -33,6 +34,9 @@
         </div>
         <div class="field-row">
           <textarea id="description" name="description" rows="2" maxlength="500" placeholder="Optional description" aria-label="Description (optional)"></textarea>
+        </div>
+        <div class="field-row">
+          <input id="due" name="due" type="date" aria-label="Due date (optional)" />
         </div>
         <div class="field-row actions-row">
           <button type="submit" id="add-btn" aria-label="Add task">Add</button>
@@ -62,10 +66,15 @@
         <div class="view-mode">
           <span class="title" data-field="title"></span>
           <span class="description" data-field="description"></span>
+            <div class="meta">
+              <span class="created" data-field="created"></span>
+              <span class="due" data-field="due"></span>
+            </div>
         </div>
         <form class="edit-form" hidden>
           <input class="edit-title" type="text" required maxlength="200" aria-label="Edit title" />
           <textarea class="edit-description" rows="2" maxlength="500" aria-label="Edit description"></textarea>
+            <input class="edit-due" type="date" aria-label="Edit due date" />
           <div class="edit-actions">
             <button type="submit" class="save" aria-label="Save edits">Save</button>
             <button type="button" class="cancel" aria-label="Cancel edits">Cancel</button>

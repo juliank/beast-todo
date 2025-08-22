@@ -3,7 +3,7 @@
   'use strict';
 
   /** Data Model **/
-  /** @typedef {{ id: string, title: string, description: string, completed: boolean, createdAt: number, updatedAt: number }} Todo */
+  /** @typedef {{ id: string, title: string, description: string, completed: boolean, createdAt: number, updatedAt: number, due?: string|null }} Todo */
   const STORAGE_KEY = 'beast_todos_v1';
   const THEME_KEY = 'beast_todos_theme';
   let todos = [];
@@ -27,6 +27,7 @@
     form: document.getElementById('todo-form'),
     title: document.getElementById('title'),
     description: document.getElementById('description'),
+  due: document.getElementById('due'),
     list: document.getElementById('todo-list'),
     empty: document.getElementById('empty-message'),
     count: document.getElementById('count'),
@@ -37,9 +38,10 @@
   importBtn: document.getElementById('import-json'),
   importFile: document.getElementById('import-file'),
   status: document.getElementById('status'),
-  undoBtn: document.getElementById('undo-btn')
+    undoBtn: document.getElementById('undo-btn')
   };
   els.themeToggle = document.getElementById('theme-toggle');
+  els.sortDue = document.getElementById('sort-due');
 
   function load() {
     try {
@@ -86,9 +88,9 @@
     }
   }
 
-  function addTodo(title, description) {
+  function addTodo(title, description, due) {
     const now = Date.now();
-    const todo = { id: crypto.randomUUID(), title: title.trim(), description: description.trim(), completed: false, createdAt: now, updatedAt: now };
+    const todo = { id: crypto.randomUUID(), title: title.trim(), description: description.trim(), completed: false, createdAt: now, updatedAt: now, due: due || null };
     todos.push(todo);
     persist();
   pushHistory({ type: 'add', id: todo.id });
@@ -230,6 +232,23 @@
       const descEl = li.querySelector('[data-field="description"]');
       descEl.textContent = todo.description;
       descEl.hidden = !todo.description;
+      const createdEl = li.querySelector('[data-field="created"]');
+      if (createdEl) {
+        const createdDate = new Date(todo.createdAt);
+        createdEl.textContent = createdDate.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+      }
+      const dueEl = li.querySelector('[data-field="due"]');
+      if (dueEl) {
+        if (todo.due) {
+          const dueDate = new Date(todo.due + 'T00:00:00');
+          const today = new Date(); today.setHours(0,0,0,0);
+          const overdue = dueDate < today && !todo.completed;
+          dueEl.textContent = 'Due ' + dueDate.toLocaleDateString();
+          dueEl.classList.toggle('overdue', overdue);
+        } else {
+          dueEl.textContent = '';
+        }
+      }
 
       // Edit logic
       const editBtn = li.querySelector('button.edit');
@@ -241,8 +260,9 @@
       const viewMode = li.querySelector('.view-mode');
       const editTitle = li.querySelector('.edit-title');
       const editDescription = li.querySelector('.edit-description');
-      const saveBtn = li.querySelector('.save');
+  const saveBtn = li.querySelector('.save');
       const cancelBtn = li.querySelector('.cancel');
+  const editDue = li.querySelector('.edit-due');
 
       editBtn.addEventListener('click', () => enterEdit());
       editBtn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enterEdit(); } });
@@ -250,6 +270,7 @@
       function enterEdit() {
         editTitle.value = todo.title;
         editDescription.value = todo.description;
+  if (editDue) editDue.value = todo.due || '';
         editForm.hidden = false;
         viewMode.hidden = true;
         editTitle.focus();
@@ -264,7 +285,7 @@
         e.preventDefault();
         const newTitle = editTitle.value.trim();
         if (!newTitle) { editTitle.focus(); return; }
-        updateTodo(todo.id, { title: newTitle, description: editDescription.value.trim() });
+  updateTodo(todo.id, { title: newTitle, description: editDescription.value.trim(), due: editDue ? (editDue.value || null) : todo.due });
         renderList();
         updateCount();
         // After re-render, focus edit button of same item
@@ -341,8 +362,9 @@
     e.preventDefault();
     const title = els.title.value.trim();
     const desc = els.description.value.trim();
+  const due = els.due.value || null;
     if (!title) { els.title.focus(); return; }
-    const todo = addTodo(title, desc);
+  const todo = addTodo(title, desc, due);
     els.form.reset();
     els.title.focus();
     renderList();
@@ -414,7 +436,8 @@
             description: v.description ? String(v.description).slice(0,500) : '',
             completed: !!v.completed,
             createdAt: typeof v.createdAt === 'number' ? v.createdAt : now,
-            updatedAt: typeof v.updatedAt === 'number' ? v.updatedAt : now
+            updatedAt: typeof v.updatedAt === 'number' ? v.updatedAt : now,
+            due: v.due && /\d{4}-\d{2}-\d{2}/.test(v.due) ? v.due : null
           }));
           persist();
           renderList();
@@ -429,6 +452,22 @@
       };
       reader.readAsText(file);
     });
+    if (els.sortDue) {
+      els.sortDue.addEventListener('click', () => {
+        const prev = todos.slice();
+        todos.sort((a,b) => {
+          if (!a.due && !b.due) return a.createdAt - b.createdAt; // stable-ish
+          if (!a.due) return 1;
+          if (!b.due) return -1;
+          if (a.due === b.due) return a.createdAt - b.createdAt;
+          return a.due.localeCompare(b.due);
+        });
+        persist();
+        renderList();
+        pushHistory({ type: 'import', prev }); // reuse import undo semantics (restores full list order)
+        setStatus('Sorted by due date');
+      });
+    }
     // Undo button
     els.undoBtn.addEventListener('click', undo);
     document.addEventListener('keydown', e => {
