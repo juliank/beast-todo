@@ -5,6 +5,7 @@
   /** Data Model **/
   /** @typedef {{ id: string, title: string, description: string, completed: boolean, createdAt: number, updatedAt: number }} Todo */
   const STORAGE_KEY = 'beast_todos_v1';
+  const THEME_KEY = 'beast_todos_theme';
   let todos = [];
   let currentFilter = 'all'; // all | active | completed
   let dragSrcEl = null;
@@ -38,6 +39,7 @@
   status: document.getElementById('status'),
   undoBtn: document.getElementById('undo-btn')
   };
+  els.themeToggle = document.getElementById('theme-toggle');
 
   function load() {
     try {
@@ -46,12 +48,42 @@
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) todos = parsed;
       }
+  const t = localStorage.getItem(THEME_KEY);
+  if (t === 'light' || t === 'dark') applyTheme(t, false);
     } catch (e) {
       console.warn('Failed to load todos', e);
     }
   }
   function persist() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(todos)); } catch(e) { console.warn('Persist error', e); }
+  }
+
+  function applyTheme(mode, animate = true) {
+    const body = document.body;
+    body.classList.remove('theme-light','theme-dark','theme-transition');
+    if (animate) {
+      requestAnimationFrame(() => body.classList.add('theme-transition'));
+      setTimeout(() => body.classList.remove('theme-transition'), 400);
+    }
+    if (mode === 'light') body.classList.add('theme-light');
+    else if (mode === 'dark') body.classList.add('theme-dark');
+    localStorage.setItem(THEME_KEY, mode);
+    if (els.themeToggle) {
+      els.themeToggle.textContent = mode === 'dark' ? '🌞 Light' : '🌚 Dark';
+      els.themeToggle.setAttribute('aria-label', `Switch to ${mode === 'dark' ? 'light':'dark'} theme`);
+    }
+  }
+
+  function toggleTheme() {
+    const current = document.body.classList.contains('theme-dark') ? 'dark'
+                   : document.body.classList.contains('theme-light') ? 'light' : null;
+    if (!current) {
+      // derive from system first
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(prefersDark ? 'light' : 'dark');
+    } else {
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    }
   }
 
   function addTodo(title, description) {
@@ -405,6 +437,15 @@
         undo();
       }
     });
+    if (els.themeToggle) {
+      els.themeToggle.addEventListener('click', toggleTheme);
+      // If no stored theme, set initial button label based on system
+      if (!localStorage.getItem(THEME_KEY)) {
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        els.themeToggle.textContent = prefersDark ? '🌞 Light' : '🌚 Dark';
+        els.themeToggle.setAttribute('aria-label', `Switch to ${prefersDark ? 'light':'dark'} theme`);
+      }
+    }
     renderList();
     updateCount();
     updateUndoState();

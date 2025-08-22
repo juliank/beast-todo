@@ -13,6 +13,7 @@ A minimal, accessible, offline-first TODO list implemented with only vanilla HTM
 - Export / Import tasks (JSON)
 - Persistent using `localStorage`
 - Undo for add, edit, delete, reorder, clear-completed, and import (button or Ctrl+Z / Cmd+Z)
+- Theme toggle (light/dark) with persistence + system default fallback
 - Accessible: semantic HTML, ARIA labels, focus states, keyboard navigation
 - Responsive + supports light/dark mode via `prefers-color-scheme`
 
