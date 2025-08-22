@@ -536,7 +536,17 @@
         try {
           const data = JSON.parse(e.target.result);
           if (!Array.isArray(data)) throw new Error('Invalid data');
-          const valid = data.filter(item => item && typeof item.title === 'string');
+          const MAX_ITEMS = 5000;
+          const seen = new Set();
+          const valid = [];
+          for (const item of data) {
+            if (!item || typeof item.title !== 'string') continue;
+            let id = (item.id && typeof item.id === 'string') ? item.id : null;
+            if (!id || seen.has(id)) id = crypto.randomUUID();
+            seen.add(id);
+            valid.push({ ...item, id });
+            if (valid.length >= MAX_ITEMS) break;
+          }
           const now = Date.now();
           // Normalize
           const prev = todos.slice();
@@ -547,12 +557,12 @@
             completed: !!v.completed,
             createdAt: typeof v.createdAt === 'number' ? v.createdAt : now,
             updatedAt: typeof v.updatedAt === 'number' ? v.updatedAt : now,
-            due: v.due && /\d{4}-\d{2}-\d{2}/.test(v.due) ? v.due : null
+            due: (typeof v.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.due) && !isNaN(new Date(v.due + 'T00:00:00').getTime())) ? v.due : null
           }));
           persist();
           renderList();
           pushHistory({ type: 'import', prev });
-          setStatus('Imported tasks');
+          setStatus(`Imported ${todos.length} task${todos.length!==1?'s':''}`);
         } catch(err) {
           console.error(err);
           setStatus('Import failed');
