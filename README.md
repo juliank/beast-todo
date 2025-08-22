@@ -12,6 +12,7 @@ A minimal, accessible, offline-first TODO list implemented with only vanilla HTM
 - Bulk clear completed
 - Export / Import tasks (JSON)
 - Persistent using `localStorage`
+- Undo for add, edit, delete, reorder, clear-completed, and import (button or Ctrl+Z / Cmd+Z)
 - Accessible: semantic HTML, ARIA labels, focus states, keyboard navigation
 - Responsive + supports light/dark mode via `prefers-color-scheme`
 
@@ -23,6 +24,7 @@ Open `index.html` directly in any modern browser.
 - Enter on Edit button to switch to edit mode
 - Esc (browser default) or Cancel button to abort editing
 - Press Enter in description (without Shift) to quickly add task
+- Ctrl+Z / Cmd+Z to undo last change
 
 ## Data Storage
 All data stays in your browser's `localStorage` under key `beast_todos_v1`.

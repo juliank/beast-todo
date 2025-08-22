@@ -8,6 +8,19 @@
   let todos = [];
   let currentFilter = 'all'; // all | active | completed
   let dragSrcEl = null;
+  const history = [];
+  const REDO_DISABLED = []; // placeholder if future redo; not used now
+
+  function pushHistory(action) {
+    history.push(action);
+    updateUndoState();
+  }
+
+  function updateUndoState() {
+    if (els.undoBtn) {
+      els.undoBtn.disabled = history.length === 0;
+    }
+  }
 
   const els = {
     form: document.getElementById('todo-form'),
@@ -22,7 +35,8 @@
   exportBtn: document.getElementById('export-json'),
   importBtn: document.getElementById('import-json'),
   importFile: document.getElementById('import-file'),
-  status: document.getElementById('status')
+  status: document.getElementById('status'),
+  undoBtn: document.getElementById('undo-btn')
   };
 
   function load() {
@@ -45,19 +59,25 @@
     const todo = { id: crypto.randomUUID(), title: title.trim(), description: description.trim(), completed: false, createdAt: now, updatedAt: now };
     todos.push(todo);
     persist();
+  pushHistory({ type: 'add', id: todo.id });
     return todo;
   }
 
   function updateTodo(id, data) {
     const idx = todos.findIndex(t => t.id === id);
     if (idx === -1) return;
-    todos[idx] = { ...todos[idx], ...data, updatedAt: Date.now() };
+  const prev = { ...todos[idx] };
+  todos[idx] = { ...todos[idx], ...data, updatedAt: Date.now() };
     persist();
+  pushHistory({ type: 'update', before: prev, after: { ...todos[idx] } });
   }
 
   function deleteTodo(id) {
-    todos = todos.filter(t => t.id !== id);
+  const idx = todos.findIndex(t => t.id === id);
+  if (idx === -1) return;
+  const removed = todos.splice(idx, 1)[0];
     persist();
+  pushHistory({ type: 'delete', todo: removed, index: idx });
   }
 
   function moveTodo(fromIndex, toIndex) {
@@ -65,6 +85,7 @@
     const [item] = todos.splice(fromIndex, 1);
     todos.splice(toIndex, 0, item);
     persist();
+  pushHistory({ type: 'reorder', id: item.id, from: fromIndex, to: toIndex });
   }
 
   function setFilter(filter) { currentFilter = filter; renderList(); }
@@ -89,6 +110,61 @@
       clearTimeout(setStatus._t);
       setStatus._t = setTimeout(() => { els.status.textContent = ''; }, 4000);
     }
+  }
+
+  function undo() {
+    const action = history.pop();
+    if (!action) return;
+    switch(action.type) {
+      case 'add': {
+        const idx = todos.findIndex(t => t.id === action.id);
+        if (idx !== -1) todos.splice(idx,1);
+        persist();
+        setStatus('Undid add');
+        break;
+      }
+      case 'delete': {
+        todos.splice(action.index, 0, action.todo);
+        persist();
+        setStatus('Undid delete');
+        break;
+      }
+      case 'update': {
+        const idx = todos.findIndex(t => t.id === action.after.id);
+        if (idx !== -1) {
+          todos[idx] = action.before;
+          persist();
+          setStatus('Undid edit');
+        }
+        break;
+      }
+      case 'reorder': {
+        const fromIndex = todos.findIndex(t => t.id === action.id);
+        if (fromIndex !== -1) {
+          const [item] = todos.splice(fromIndex,1);
+          todos.splice(action.from,0,item);
+          persist();
+          setStatus('Undid reorder');
+        }
+        break;
+      }
+      case 'clearCompleted': {
+        todos = action.prev;
+        persist();
+        setStatus('Undid clear completed');
+        break;
+      }
+      case 'import': {
+        todos = action.prev;
+        persist();
+        setStatus('Undid import');
+        break;
+      }
+      default: break;
+    }
+    updateUndoState();
+    renderList();
+    updateCount();
   }
 
   function renderList() {
@@ -255,10 +331,12 @@
       const completed = todos.filter(t => t.completed).length;
       if (!completed) { setStatus('No completed tasks to clear'); return; }
       if (confirm(`Clear ${completed} completed task${completed!==1?'s':''}?`)) {
-        todos = todos.filter(t => !t.completed);
+  const prev = todos.slice();
+  todos = todos.filter(t => !t.completed);
         persist();
         renderList();
-        setStatus('Cleared completed tasks');
+  pushHistory({ type: 'clearCompleted', prev });
+  setStatus('Cleared completed tasks');
       }
     });
 
@@ -288,6 +366,7 @@
           const valid = data.filter(item => item && typeof item.title === 'string');
           const now = Date.now();
           // Normalize
+          const prev = todos.slice();
           todos = valid.map(v => ({
             id: v.id && typeof v.id === 'string' ? v.id : crypto.randomUUID(),
             title: String(v.title).trim().slice(0,200) || 'Untitled',
@@ -298,6 +377,7 @@
           }));
           persist();
           renderList();
+          pushHistory({ type: 'import', prev });
           setStatus('Imported tasks');
         } catch(err) {
           console.error(err);
@@ -308,8 +388,17 @@
       };
       reader.readAsText(file);
     });
+    // Undo button
+    els.undoBtn.addEventListener('click', undo);
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undo();
+      }
+    });
     renderList();
     updateCount();
+    updateUndoState();
   }
 
   document.addEventListener('DOMContentLoaded', init);
