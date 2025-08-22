@@ -105,6 +105,10 @@ body {
 .bulk-actions button.secondary:hover { background: var(--color-surface); }
 .bulk-actions button.secondary:focus-visible { outline: var(--focus-ring); }
 .bulk-actions button.secondary:disabled { opacity: .5; cursor: not-allowed; }
+.view-prefs { display:flex; gap:.5rem; }
+.view-prefs button.secondary { background: var(--color-bg-alt); border: 1px solid var(--color-border); color: inherit; padding: .55rem .75rem; border-radius: var(--radius-sm); cursor: pointer; font: inherit; }
+.view-prefs button.secondary:hover { background: var(--color-surface); }
+.view-prefs button.secondary:focus-visible { outline: var(--focus-ring); }
 
 .app-main { max-width: 900px; margin: 0 auto; padding: 0 clamp(.75rem,3vw,2rem) 4rem; }
 

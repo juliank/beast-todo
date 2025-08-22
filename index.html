@@ -15,6 +15,9 @@
       <label><input type="radio" name="filter" value="active" aria-label="Show active tasks">Active</label>
       <label><input type="radio" name="filter" value="completed" aria-label="Show completed tasks">Done</label>
     </div>
+    <div class="view-prefs" role="group" aria-label="View preferences">
+      <button type="button" id="toggle-grouping" class="secondary" aria-pressed="true" aria-label="Toggle grouping completed tasks at end">Group Done Last: On</button>
+    </div>
     <div class="bulk-actions" role="group" aria-label="Bulk & data actions">
       <button type="button" id="clear-completed" class="secondary" aria-label="Clear all completed tasks">Clear Completed</button>
       <button type="button" id="export-json" class="secondary" aria-label="Export tasks to JSON">Export</button>

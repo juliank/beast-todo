@@ -6,6 +6,7 @@
   /** @typedef {{ id: string, title: string, description: string, completed: boolean, createdAt: number, updatedAt: number, due?: string|null }} Todo */
   const STORAGE_KEY = 'beast_todos_v1';
   const THEME_KEY = 'beast_todos_theme';
+  const GROUP_KEY = 'beast_todos_group_completed_last';
   let todos = [];
   let currentFilter = 'all'; // all | active | completed
   let dragSrcEl = null;
@@ -15,6 +16,7 @@
   const history = [];
   const REDO_DISABLED = []; // placeholder if future redo; not used now
   let totalPages = 1; // tracked after each render
+  let groupCompletedLast = true; // user preference
 
   function updateUndoState() {
     if (els.undoBtn) {
@@ -62,6 +64,8 @@
       }
   const t = localStorage.getItem(THEME_KEY);
   if (t === 'light' || t === 'dark') applyTheme(t, false);
+  const g = localStorage.getItem(GROUP_KEY);
+  if (g === 'off') groupCompletedLast = false;
     } catch (e) {
       console.warn('Failed to load todos', e);
     }
@@ -145,10 +149,11 @@
       case 'completed': arr = todos.filter(t => t.completed); break;
       default: arr = todos.slice();
     }
-    if (currentFilter !== 'completed') {
-      const active = arr.filter(t => !t.completed);
-      const done = arr.filter(t => t.completed);
-      arr = [...active, ...done];
+    if (groupCompletedLast && currentFilter === 'all') {
+      const active = [];
+      const done = [];
+      for (const t of arr) (t.completed ? done : active).push(t);
+      arr = active.concat(done);
     }
     return arr;
   }
@@ -575,6 +580,21 @@
         els.themeToggle.textContent = prefersDark ? '🌞 Light' : '🌚 Dark';
         els.themeToggle.setAttribute('aria-label', `Switch to ${prefersDark ? 'light':'dark'} theme`);
       }
+    }
+    const groupingBtn = document.getElementById('toggle-grouping');
+    if (groupingBtn) {
+      function syncGroupingBtn() {
+        groupingBtn.setAttribute('aria-pressed', groupCompletedLast ? 'true':'false');
+        groupingBtn.textContent = `Group Done Last: ${groupCompletedLast ? 'On':'Off'}`;
+      }
+      syncGroupingBtn();
+      groupingBtn.addEventListener('click', () => {
+        groupCompletedLast = !groupCompletedLast;
+        localStorage.setItem(GROUP_KEY, groupCompletedLast ? 'on':'off');
+        syncGroupingBtn();
+        renderList();
+        setStatus(groupCompletedLast ? 'Completed grouped last' : 'Grouping off');
+      });
     }
     renderList();
     updateCount();
