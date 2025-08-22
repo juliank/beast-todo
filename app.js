@@ -14,17 +14,19 @@
   let lastViewportH = window.innerHeight;
   const history = [];
   const REDO_DISABLED = []; // placeholder if future redo; not used now
-    buildPages(data);
-    const totalItems = data.length;
-    const totalPages = Math.max(1, pages.length || 1);
-    if (currentPage > totalPages) currentPage = totalPages;
-    const pageMeta = pages[currentPage - 1] || { start:0, count: data.length };
-    const pageItems = data.slice(pageMeta.start, pageMeta.start + pageMeta.count);
+  let totalPages = 1; // tracked after each render
 
   function updateUndoState() {
     if (els.undoBtn) {
       els.undoBtn.disabled = history.length === 0;
     }
+  }
+
+  function pushHistory(action) {
+    if (!action) return;
+    history.push(action);
+    if (history.length > 200) history.shift();
+    updateUndoState();
   }
 
   const els = {
@@ -99,7 +101,8 @@
   function addTodo(title, description, due) {
     const now = Date.now();
     const todo = { id: crypto.randomUUID(), title: title.trim(), description: description.trim(), completed: false, createdAt: now, updatedAt: now, due: due || null };
-    todos.push(todo);
+  // Add new items to the start so they appear at the top of the list
+  todos.unshift(todo);
     persist();
   pushHistory({ type: 'add', id: todo.id });
     return todo;
@@ -155,31 +158,22 @@
       const listTop = els.list.getBoundingClientRect().top;
       const footer = document.querySelector('.app-footer');
       const footerH = footer ? footer.getBoundingClientRect().height : 0;
-      const paginationH = els.pagination && !els.pagination.hidden ? els.pagination.getBoundingClientRect().height : 32;
-      const available = Math.max(120, window.innerHeight - listTop - footerH - paginationH - 24);
-      let sampleHeight = 68; // fallback estimate
+      const paginationReserve = 40; // assume pagination height
+      const available = Math.max(120, window.innerHeight - listTop - footerH - paginationReserve - 24);
+      let sampleHeight = 70;
       if (data.length) {
         const probe = els.template.content.firstElementChild.cloneNode(true);
         probe.style.visibility = 'hidden';
         probe.style.position = 'absolute';
         probe.querySelector('[data-field="title"]').textContent = 'Sample';
         const desc = probe.querySelector('[data-field="description"]');
-        if (desc) desc.textContent = '';
+        if (desc) desc.textContent = 'Sample';
         els.list.appendChild(probe);
-    if (els.pagination) {
-      els.pagination.hidden = totalItems === 0 || totalPages <= 1;
-      if (!els.pagination.hidden) {
-        els.pageInfo.textContent = `Page ${currentPage} of ${totalPages} (showing ${pageMeta.count}, median ${pageSize}, total ${totalItems})`;
-        els.pagePrev.disabled = currentPage === 1;
-        els.pageNext.disabled = currentPage === totalPages;
-      }
-    }
         sampleHeight = probe.getBoundingClientRect().height || sampleHeight;
         els.list.removeChild(probe);
       }
-      const computed = Math.max(1, Math.floor(available / sampleHeight));
-      pageSize = computed;
-    } catch(e) {
+      pageSize = Math.max(1, Math.floor(available / sampleHeight));
+    } catch (e) {
       pageSize = 10;
     }
   }
@@ -259,7 +253,7 @@
   const data = filteredTodos();
   computePageSize(data);
   const totalItems = data.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   if (currentPage > totalPages) currentPage = totalPages;
   const start = (currentPage - 1) * pageSize;
   const pageItems = data.slice(start, start + pageSize);
@@ -411,6 +405,23 @@
     });
   // Pagination UI handled after pageItems rendering in new variable-height system (will be updated in later patch section)
     updateCount();
+    // Update pagination controls & info
+    if (els.pagination) {
+      const showPagination = totalPages > 1 || totalItems > pageSize; // show if more than one page
+      els.pagination.hidden = !showPagination;
+      if (els.pageInfo) {
+        const showing = pageItems.length;
+        els.pageInfo.textContent = `Page ${currentPage} of ${totalPages} • Showing ${showing} of ${totalItems} (per page ${pageSize})`;
+      }
+      if (els.pagePrev) {
+        els.pagePrev.disabled = currentPage <= 1;
+        els.pagePrev.setAttribute('aria-disabled', currentPage <= 1);
+      }
+      if (els.pageNext) {
+        els.pageNext.disabled = currentPage >= totalPages;
+        els.pageNext.setAttribute('aria-disabled', currentPage >= totalPages);
+      }
+    }
   }
 
   function handleSubmit(e) {
@@ -420,6 +431,8 @@
   const due = els.due.value || null;
     if (!title) { els.title.focus(); return; }
   const todo = addTodo(title, desc, due);
+    // Ensure we show the page containing the new item (always page 1 since we unshift)
+    currentPage = 1;
     els.form.reset();
     els.title.focus();
     renderList();
@@ -434,6 +447,18 @@
 
   function init() {
     load();
+    // One-time reorder existing items so newest appear at top (without forcing ongoing sort each render)
+    if (todos.length > 1) {
+      const prevOrder = todos.map(t => t.id).join('|');
+      const sorted = todos.slice().sort((a,b) => b.createdAt - a.createdAt);
+      const newOrder = sorted.map(t => t.id).join('|');
+      if (newOrder !== prevOrder) {
+        const prev = todos.slice();
+        todos = sorted;
+        persist();
+        pushHistory({ type: 'import', prev }); // allow undo to restore prior ordering
+      }
+    }
     initFilters();
     els.form.addEventListener('submit', handleSubmit);
     // Enter shortcut when description focused and title empty
@@ -525,7 +550,7 @@
     }
     if (els.pagination) {
       els.pagePrev.addEventListener('click', () => { if (currentPage>1) { currentPage--; renderList(); } });
-      els.pageNext.addEventListener('click', () => { if (currentPage < pages.length) { currentPage++; renderList(); } });
+  els.pageNext.addEventListener('click', () => { if (currentPage < totalPages) { currentPage++; renderList(); } });
     }
     let resizeTO;
     window.addEventListener('resize', () => {
