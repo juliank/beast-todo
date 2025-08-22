@@ -14,11 +14,12 @@
   let lastViewportH = window.innerHeight;
   const history = [];
   const REDO_DISABLED = []; // placeholder if future redo; not used now
-
-  function pushHistory(action) {
-    history.push(action);
-    updateUndoState();
-  }
+    buildPages(data);
+    const totalItems = data.length;
+    const totalPages = Math.max(1, pages.length || 1);
+    if (currentPage > totalPages) currentPage = totalPages;
+    const pageMeta = pages[currentPage - 1] || { start:0, count: data.length };
+    const pageItems = data.slice(pageMeta.start, pageMeta.start + pageMeta.count);
 
   function updateUndoState() {
     if (els.undoBtn) {
@@ -165,6 +166,14 @@
         const desc = probe.querySelector('[data-field="description"]');
         if (desc) desc.textContent = '';
         els.list.appendChild(probe);
+    if (els.pagination) {
+      els.pagination.hidden = totalItems === 0 || totalPages <= 1;
+      if (!els.pagination.hidden) {
+        els.pageInfo.textContent = `Page ${currentPage} of ${totalPages} (showing ${pageMeta.count}, median ${pageSize}, total ${totalItems})`;
+        els.pagePrev.disabled = currentPage === 1;
+        els.pageNext.disabled = currentPage === totalPages;
+      }
+    }
         sampleHeight = probe.getBoundingClientRect().height || sampleHeight;
         els.list.removeChild(probe);
       }
@@ -400,22 +409,7 @@
 
       list.appendChild(li);
     });
-    if (els.pagination) {
-      els.pagination.hidden = totalItems <= pageSize;
-      if (!els.pagination.hidden) {
-        els.pageInfo.textContent = `Page ${currentPage} of ${totalPages} (${pageSize} per page, ${totalItems} total)`;
-        els.pagePrev.disabled = currentPage === 1;
-        els.pageNext.disabled = currentPage === totalPages;
-      }
-    }
-    // Recompute adaptive page size on height changes (debounced)
-    let resizeTO;
-    window.addEventListener('resize', () => {
-      if (window.innerHeight === lastViewportH) return; // ignore width-only
-      lastViewportH = window.innerHeight;
-      clearTimeout(resizeTO);
-      resizeTO = setTimeout(() => { currentPage = 1; renderList(); }, 120);
-    });
+  // Pagination UI handled after pageItems rendering in new variable-height system (will be updated in later patch section)
     updateCount();
   }
 
@@ -531,8 +525,15 @@
     }
     if (els.pagination) {
       els.pagePrev.addEventListener('click', () => { if (currentPage>1) { currentPage--; renderList(); } });
-      els.pageNext.addEventListener('click', () => { currentPage++; renderList(); });
+      els.pageNext.addEventListener('click', () => { if (currentPage < pages.length) { currentPage++; renderList(); } });
     }
+    let resizeTO;
+    window.addEventListener('resize', () => {
+      if (window.innerHeight === lastViewportH) return;
+      lastViewportH = window.innerHeight;
+      clearTimeout(resizeTO);
+      resizeTO = setTimeout(() => { currentPage = 1; renderList(); }, 120);
+    });
     // Undo button
     els.undoBtn.addEventListener('click', undo);
     document.addEventListener('keydown', e => {
