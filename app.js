@@ -199,6 +199,8 @@
     }
   }
 
+  function announce(msg) { setStatus(msg); }
+
   function undo() {
     const action = history.pop();
     if (!action) return;
@@ -359,6 +361,7 @@
         }
       });
       cancelBtn.addEventListener('click', () => exitEdit());
+  cancelBtn.addEventListener('click', () => announce('Edit cancelled'));
 
       deleteBtn.addEventListener('click', () => {
         if (confirm('Delete this task?')) {
@@ -385,7 +388,7 @@
       }
 
       // Drag & Drop
-      if (!reorderDisabled) {
+  if (!reorderDisabled) {
         dragHandle.addEventListener('keydown', e => {
         const index = todos.findIndex(t => t.id === todo.id);
         if (e.key === 'ArrowUp') { e.preventDefault(); moveTodo(index, index - 1); renderList(); }
@@ -413,7 +416,7 @@
         e.dataTransfer.dropEffect = 'move';
       });
   if (!reorderDisabled) li.addEventListener('dragleave', () => li.classList.remove('over'));
-  if (!reorderDisabled) li.addEventListener('drop', e => {
+      if (!reorderDisabled) li.addEventListener('drop', e => {
         e.preventDefault();
         li.classList.remove('over');
         const fromId = e.dataTransfer.getData('text/plain');
@@ -422,6 +425,7 @@
         const toIndex = todos.findIndex(t => t.id === todo.id);
         moveTodo(fromIndex, toIndex);
         renderList();
+        announce('Item moved');
       });
 
       list.appendChild(li);
