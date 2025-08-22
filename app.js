@@ -511,6 +511,13 @@
     }
     initFilters();
     els.form.addEventListener('submit', handleSubmit);
+    // Enable/disable Add button based on title presence
+    const addBtn = document.getElementById('add-btn');
+    if (addBtn) {
+      function syncAddBtn() { addBtn.disabled = !els.title.value.trim(); }
+      els.title.addEventListener('input', syncAddBtn);
+      syncAddBtn();
+    }
     // Enter shortcut when description focused and title empty
     els.description.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) {
