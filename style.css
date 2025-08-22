@@ -106,6 +106,7 @@ button.cancel, .actions button { background: var(--color-bg-alt); color: inherit
 
 .edit-form { display: flex; flex-direction: column; gap: .5rem; }
 .edit-actions { display: flex; gap: .5rem; }
+.edit-form[hidden] { display: none !important; }
 
 .actions { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
 .actions button { font-size: .75rem; }

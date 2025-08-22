@@ -61,8 +61,8 @@
           <span class="description" data-field="description"></span>
         </div>
         <form class="edit-form" hidden>
-          <label class="visually-hidden">Title<input class="edit-title" type="text" required maxlength="200" /></label>
-          <label class="visually-hidden">Description<textarea class="edit-description" rows="2" maxlength="500"></textarea></label>
+          <input class="edit-title" type="text" required maxlength="200" aria-label="Edit title" />
+          <textarea class="edit-description" rows="2" maxlength="500" aria-label="Edit description"></textarea>
           <div class="edit-actions">
             <button type="submit" class="save" aria-label="Save edits">Save</button>
             <button type="button" class="cancel" aria-label="Cancel edits">Cancel</button>

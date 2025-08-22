@@ -67,8 +67,11 @@
     const idx = todos.findIndex(t => t.id === id);
     if (idx === -1) return;
   const prev = { ...todos[idx] };
-  todos[idx] = { ...todos[idx], ...data, updatedAt: Date.now() };
-    persist();
+  const next = { ...todos[idx], ...data };
+  const changed = Object.keys(data).some(k => next[k] !== todos[idx][k]);
+  if (!changed) return; // no-op
+  todos[idx] = { ...next, updatedAt: Date.now() };
+  persist();
   pushHistory({ type: 'update', before: prev, after: { ...todos[idx] } });
   }
 
@@ -232,6 +235,12 @@
         updateTodo(todo.id, { title: newTitle, description: editDescription.value.trim() });
         renderList();
         updateCount();
+        // After re-render, focus edit button of same item
+        const liNew = [...els.list.children].find(li2 => li2.dataset.id === todo.id);
+        if (liNew) {
+          const btn = liNew.querySelector('button.edit');
+          if (btn) btn.focus();
+        }
       });
       cancelBtn.addEventListener('click', () => exitEdit());
 
