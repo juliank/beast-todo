@@ -429,21 +429,28 @@
   // Pagination UI handled after pageItems rendering in new variable-height system (will be updated in later patch section)
     updateCount();
     // Update pagination controls & info
-    if (els.pagination) {
-      const showPagination = totalPages > 1 || totalItems > pageSize; // show if more than one page
-      els.pagination.hidden = !showPagination;
-      if (els.pageInfo) {
-        const showing = pageItems.length;
-        els.pageInfo.textContent = `Page ${currentPage} of ${totalPages} • Showing ${showing} of ${totalItems} (per page ${pageSize})`;
-      }
-      if (els.pagePrev) {
-        els.pagePrev.disabled = currentPage <= 1;
-        els.pagePrev.setAttribute('aria-disabled', currentPage <= 1);
-      }
-      if (els.pageNext) {
-        els.pageNext.disabled = currentPage >= totalPages;
-        els.pageNext.setAttribute('aria-disabled', currentPage >= totalPages);
-      }
+    updatePagination({ totalItems, pageItemsCount: pageItems.length });
+  }
+
+  function updatePagination(meta) {
+    if (!els.pagination) return;
+    const { totalItems, pageItemsCount } = meta;
+    const showPagination = totalPages > 1; // simplified logic
+    els.pagination.hidden = !showPagination;
+    if (els.pageInfo) {
+      const startIdx = (currentPage - 1) * pageSize + 1;
+      const endIdx = startIdx + pageItemsCount - 1;
+      els.pageInfo.textContent = `Page ${currentPage}/${totalPages} • ${startIdx}-${endIdx} of ${totalItems}`;
+    }
+    if (els.pagePrev) {
+      const dis = currentPage <= 1;
+      els.pagePrev.disabled = dis;
+      els.pagePrev.setAttribute('aria-disabled', dis);
+    }
+    if (els.pageNext) {
+      const dis = currentPage >= totalPages;
+      els.pageNext.disabled = dis;
+      els.pageNext.setAttribute('aria-disabled', dis);
     }
   }
 
