@@ -1,5 +1,7 @@
 # Beast TODO
 
+_Editors note: This whole repository is created simply for testing agent coding in VS Code, using Burke Holland's [Beast Mode](https://gist.github.com/burkeholland/88af0249c4b6aff3820bf37898c8bacf#file-beastmode-install-md) ([v3.1](https://gist.githubusercontent.com/burkeholland/88af0249c4b6aff3820bf37898c8bacf/raw/f2bf4380b2dd886f1344544f8125c5ea10854a9c/beastmode3.1.chatmode.md) at the time of writing). This single paragraph is the only thing I've written myself in this repository. The chat leading up to this can be seen in CHAT.md (updated per commit 530b945)._
+
 A minimal, accessible, offline-first TODO list implemented with only vanilla HTML, CSS, and JavaScript.
 
 ## Quick Start
