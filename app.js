@@ -15,6 +15,7 @@
   let lastViewportH = window.innerHeight;
   const history = [];
   const REDO_DISABLED = []; // placeholder if future redo; not used now
+  const HISTORY_LIMIT = 200;
   let totalPages = 1; // tracked after each render
   let groupCompletedLast = true; // user preference
 
@@ -27,7 +28,7 @@
   function pushHistory(action) {
     if (!action) return;
     history.push(action);
-    if (history.length > 200) history.shift();
+  if (history.length > HISTORY_LIMIT) history.shift();
     updateUndoState();
   }
 
