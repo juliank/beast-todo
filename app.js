@@ -105,9 +105,19 @@
     }
   }
 
+  function uuidv4() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    // Polyfill
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random()*16|0; // fallback non-cryptographic
+      const v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }
+
   function addTodo(title, description, due) {
     const now = Date.now();
-    const todo = { id: crypto.randomUUID(), title: title.trim(), description: description.trim(), completed: false, createdAt: now, updatedAt: now, due: due || null };
+  const todo = { id: uuidv4(), title: title.trim(), description: description.trim(), completed: false, createdAt: now, updatedAt: now, due: due || null };
   // Add new items to the start so they appear at the top of the list
   todos.unshift(todo);
     persist();
@@ -550,7 +560,7 @@
           for (const item of data) {
             if (!item || typeof item.title !== 'string') continue;
             let id = (item.id && typeof item.id === 'string') ? item.id : null;
-            if (!id || seen.has(id)) id = crypto.randomUUID();
+            if (!id || seen.has(id)) id = uuidv4();
             seen.add(id);
             valid.push({ ...item, id });
             if (valid.length >= MAX_ITEMS) break;
@@ -559,7 +569,7 @@
           // Normalize
           const prev = todos.slice();
           todos = valid.map(v => ({
-            id: v.id && typeof v.id === 'string' ? v.id : crypto.randomUUID(),
+            id: v.id && typeof v.id === 'string' ? v.id : uuidv4(),
             title: String(v.title).trim().slice(0,200) || 'Untitled',
             description: v.description ? String(v.description).slice(0,500) : '',
             completed: !!v.completed,
