@@ -280,6 +280,7 @@
       const li = els.template.content.firstElementChild.cloneNode(true);
       li.dataset.id = todo.id;
       if (todo.completed) li.classList.add('completed');
+  const reorderDisabled = currentFilter !== 'all';
 
       const checkbox = li.querySelector('.toggle');
       checkbox.checked = !!todo.completed;
@@ -367,43 +368,52 @@
         }
       });
 
-      moveUpBtn.addEventListener('click', () => {
-        const index = todos.findIndex(t => t.id === todo.id);
-        moveTodo(index, index - 1);
-        renderList();
-      });
-      moveDownBtn.addEventListener('click', () => {
-        const index = todos.findIndex(t => t.id === todo.id);
-        moveTodo(index, index + 1);
-        renderList();
-      });
+      if (!reorderDisabled) {
+        moveUpBtn.addEventListener('click', () => {
+          const index = todos.findIndex(t => t.id === todo.id);
+          moveTodo(index, index - 1);
+          renderList();
+        });
+        moveDownBtn.addEventListener('click', () => {
+          const index = todos.findIndex(t => t.id === todo.id);
+          moveTodo(index, index + 1);
+          renderList();
+        });
+      } else {
+        moveUpBtn.hidden = true;
+        moveDownBtn.hidden = true;
+      }
 
       // Drag & Drop
-      dragHandle.addEventListener('keydown', e => {
+      if (!reorderDisabled) {
+        dragHandle.addEventListener('keydown', e => {
         const index = todos.findIndex(t => t.id === todo.id);
         if (e.key === 'ArrowUp') { e.preventDefault(); moveTodo(index, index - 1); renderList(); }
         else if (e.key === 'ArrowDown') { e.preventDefault(); moveTodo(index, index + 1); renderList(); }
         else if (e.key === ' ') { e.preventDefault(); dragHandle.setAttribute('aria-grabbed', dragHandle.getAttribute('aria-grabbed')==='true' ? 'false':'true'); }
-      });
+        });
+      } else {
+        dragHandle.hidden = true;
+      }
 
-      li.addEventListener('dragstart', e => {
+  if (!reorderDisabled) li.addEventListener('dragstart', e => {
         dragSrcEl = li;
         li.classList.add('dragging');
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', todo.id);
       });
-      li.addEventListener('dragend', () => {
+  if (!reorderDisabled) li.addEventListener('dragend', () => {
         li.classList.remove('dragging');
         list.querySelectorAll('.over').forEach(el => el.classList.remove('over'));
       });
-      li.addEventListener('dragover', e => {
+  if (!reorderDisabled) li.addEventListener('dragover', e => {
         e.preventDefault();
         if (li === dragSrcEl) return;
         li.classList.add('over');
         e.dataTransfer.dropEffect = 'move';
       });
-      li.addEventListener('dragleave', () => li.classList.remove('over'));
-      li.addEventListener('drop', e => {
+  if (!reorderDisabled) li.addEventListener('dragleave', () => li.classList.remove('over'));
+  if (!reorderDisabled) li.addEventListener('drop', e => {
         e.preventDefault();
         li.classList.remove('over');
         const fromId = e.dataTransfer.getData('text/plain');
