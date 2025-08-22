@@ -10,7 +10,8 @@
   let currentFilter = 'all'; // all | active | completed
   let dragSrcEl = null;
   let currentPage = 1;
-  const PAGE_SIZE = 10;
+  let pageSize = 10; // adaptive; recalculated per render
+  let lastViewportH = window.innerHeight;
   const history = [];
   const REDO_DISABLED = []; // placeholder if future redo; not used now
 
@@ -148,6 +149,32 @@
     return arr;
   }
 
+  function computePageSize(data) {
+    try {
+      const listTop = els.list.getBoundingClientRect().top;
+      const footer = document.querySelector('.app-footer');
+      const footerH = footer ? footer.getBoundingClientRect().height : 0;
+      const paginationH = els.pagination && !els.pagination.hidden ? els.pagination.getBoundingClientRect().height : 32;
+      const available = Math.max(120, window.innerHeight - listTop - footerH - paginationH - 24);
+      let sampleHeight = 68; // fallback estimate
+      if (data.length) {
+        const probe = els.template.content.firstElementChild.cloneNode(true);
+        probe.style.visibility = 'hidden';
+        probe.style.position = 'absolute';
+        probe.querySelector('[data-field="title"]').textContent = 'Sample';
+        const desc = probe.querySelector('[data-field="description"]');
+        if (desc) desc.textContent = '';
+        els.list.appendChild(probe);
+        sampleHeight = probe.getBoundingClientRect().height || sampleHeight;
+        els.list.removeChild(probe);
+      }
+      const computed = Math.max(1, Math.floor(available / sampleHeight));
+      pageSize = computed;
+    } catch(e) {
+      pageSize = 10;
+    }
+  }
+
   function updateCount() {
     const active = todos.filter(t => !t.completed).length;
     els.count.textContent = `${active} item${active!==1?'s':''} left`;
@@ -220,12 +247,13 @@
   function renderList() {
     const list = els.list;
     list.innerHTML = '';
-    const data = filteredTodos();
-    const totalItems = data.length;
-    const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
-    if (currentPage > totalPages) currentPage = totalPages;
-    const start = (currentPage - 1) * PAGE_SIZE;
-    const pageItems = data.slice(start, start + PAGE_SIZE);
+  const data = filteredTodos();
+  computePageSize(data);
+  const totalItems = data.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  if (currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage - 1) * pageSize;
+  const pageItems = data.slice(start, start + pageSize);
     if (!data.length) {
       els.empty.hidden = false;
     } else {
@@ -373,13 +401,21 @@
       list.appendChild(li);
     });
     if (els.pagination) {
-      els.pagination.hidden = totalItems <= PAGE_SIZE;
+      els.pagination.hidden = totalItems <= pageSize;
       if (!els.pagination.hidden) {
-        els.pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+        els.pageInfo.textContent = `Page ${currentPage} of ${totalPages} (${pageSize} per page, ${totalItems} total)`;
         els.pagePrev.disabled = currentPage === 1;
         els.pageNext.disabled = currentPage === totalPages;
       }
     }
+    // Recompute adaptive page size on height changes (debounced)
+    let resizeTO;
+    window.addEventListener('resize', () => {
+      if (window.innerHeight === lastViewportH) return; // ignore width-only
+      lastViewportH = window.innerHeight;
+      clearTimeout(resizeTO);
+      resizeTO = setTimeout(() => { currentPage = 1; renderList(); }, 120);
+    });
     updateCount();
   }
 
