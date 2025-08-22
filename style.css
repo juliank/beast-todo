@@ -111,6 +111,7 @@ body {
 .add-section { margin-top: 1rem; }
 #todo-form { display: flex; flex-direction: column; gap: .5rem; }
 .field-row { display: flex; gap: .5rem; align-items: stretch; }
+#todo-form .actions-row { justify-content: flex-start; }
 #title, .edit-title, textarea, .edit-description { flex: 1; font: inherit; padding: .65rem .75rem; border: 1px solid var(--color-border); background: var(--color-surface); color: inherit; border-radius: var(--radius-sm); resize: vertical; }
 #title:focus, textarea:focus, .edit-title:focus, .edit-description:focus { outline: var(--focus-ring); box-shadow: var(--shadow-focus); }
 #add-btn, button.save { background: var(--color-accent); color: #fff; border: 1px solid var(--color-accent); padding: .65rem 1rem; font: inherit; border-radius: var(--radius-sm); cursor: pointer; }

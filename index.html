@@ -30,10 +30,12 @@
       <form id="todo-form" autocomplete="off">
         <div class="field-row">
           <input id="title" name="title" type="text" required maxlength="200" placeholder="What needs to be done?" aria-required="true" />
-          <button type="submit" id="add-btn" aria-label="Add task">Add</button>
         </div>
         <div class="field-row">
           <textarea id="description" name="description" rows="2" maxlength="500" placeholder="Optional description" aria-label="Description (optional)"></textarea>
+        </div>
+        <div class="field-row actions-row">
+          <button type="submit" id="add-btn" aria-label="Add task">Add</button>
         </div>
       </form>
     </section>
