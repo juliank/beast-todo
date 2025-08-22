@@ -134,10 +134,12 @@
 
   function moveTodo(fromIndex, toIndex) {
     if (toIndex < 0 || toIndex >= todos.length) return;
-    const [item] = todos.splice(fromIndex, 1);
-    todos.splice(toIndex, 0, item);
-    persist();
-  pushHistory({ type: 'reorder', id: item.id, from: fromIndex, to: toIndex });
+  if (fromIndex === toIndex) return;
+  const prevOrder = todos.map(t => t.id);
+  const [item] = todos.splice(fromIndex, 1);
+  todos.splice(toIndex, 0, item);
+  persist();
+  pushHistory({ type: 'reorder', prevOrder, nextOrder: todos.map(t => t.id) });
   }
 
   function setFilter(filter) { currentFilter = filter; currentPage = 1; renderList(); }
@@ -224,10 +226,16 @@
         break;
       }
       case 'reorder': {
-        const fromIndex = todos.findIndex(t => t.id === action.id);
-        if (fromIndex !== -1) {
-          const [item] = todos.splice(fromIndex,1);
-          todos.splice(action.from,0,item);
+        if (Array.isArray(action.prevOrder)) {
+          const byId = new Map(todos.map(t => [t.id, t]));
+          const restored = [];
+          for (const id of action.prevOrder) {
+            if (byId.has(id)) restored.push(byId.get(id));
+            byId.delete(id);
+          }
+            // append any new tasks created after reorder (edge case)
+          for (const remaining of byId.values()) restored.push(remaining);
+          todos = restored;
           persist();
           setStatus('Undid reorder');
         }
