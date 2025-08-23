@@ -2,16 +2,18 @@
 import { runStateTests } from './state.test.js';
 import { runUtilTests } from './util.test.js';
 import { runNormalizeTests } from './import-normalize.test.js';
+import { runDomTests } from './dom.test.js';
 
 const results = [];
-function run(name, fn){
-  try { const msg = fn(); results.push({ name, status:'OK', msg }); }
+async function run(name, fn){
+  try { const msg = await fn(); results.push({ name, status:'OK', msg }); }
   catch(err){ results.push({ name, status:'FAIL', msg: err.message }); }
 }
 
-run('State', runStateTests);
-run('Util', runUtilTests);
-run('ImportNormalization', runNormalizeTests);
+await run('State', runStateTests);
+await run('Util', runUtilTests);
+await run('ImportNormalization', runNormalizeTests);
+await run('DOM', runDomTests);
 
 let failed = 0;
 for(const r of results){
