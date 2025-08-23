@@ -5,6 +5,7 @@ import { loadBooleanPref, saveBooleanPref, loadPref, savePref } from './prefs.js
 import { State } from './state.js';
 import { isValidDateString } from './util.js';
 import { render } from './view.js';
+import { collectElements } from './dom.js';
 
 /** @type {State} */
 let stateManager;
@@ -16,16 +17,7 @@ let lastViewportH = window.innerHeight;
 let cachedSampleHeight = null;
 let totalPages = 1;
 
-const els = {};
-
-function q(id){ return document.getElementById(id); }
-
-function announce(msg){
-  if (!els.status) return;
-  els.status.textContent = msg;
-  clearTimeout(announce._t);
-  if (msg) announce._t = setTimeout(()=>{ els.status.textContent=''; }, 4000);
-}
+let els = {};
 
 /**
  * Compute adaptive page size based on available vertical space and a sampled item height.
@@ -50,8 +42,8 @@ function computePageSize(data){
 
 /** Derive filtered + optionally grouped todo array */
 function getVisibleTodos(){
-  let arr;
   const todos = stateManager.todos;
+  let arr;
   switch (currentFilter){
     case 'active': arr = todos.filter(t=>!t.completed); break;
     case 'completed': arr = todos.filter(t=>t.completed); break;
@@ -234,18 +226,19 @@ function submitEdit(li, id){
 
 function init(){
   console.log('[BeastTODO] init start');
-  // Collect elements
-  els.form = q('todo-form'); els.title=q('title'); els.description=q('description'); els.due=q('due'); els.list=q('todo-list'); els.empty=q('empty-message'); els.count=q('count'); els.template=q('todo-item-template'); els.clearCompleted=q('clear-completed'); els.exportBtn=q('export-json'); els.importBtn=q('import-json'); els.importFile=q('import-file'); els.status=q('status'); els.undoBtn=q('undo-btn'); els.themeToggle=q('theme-toggle'); els.sortDue=q('sort-due'); els.pagination=q('pagination'); els.pagePrev=q('page-prev'); els.pageNext=q('page-next'); els.pageInfo=q('page-info'); els.filterRadios=document.querySelectorAll('input[name="filter"]');
-  // Load
-  const initial = loadTodos();
-  stateManager = new State(initial);
+  els = collectElements();
+  stateManager = new State(loadTodos());
   groupCompletedLast = loadBooleanPref(GROUP_KEY, true);
-  // Newest-first initial reorder
-  if (stateManager.todos.length>1){ const prevOrder = stateManager.todos.map(t=>t.id).join('|'); const sorted = stateManager.todos.slice().sort((a,b)=> b.createdAt - a.createdAt); if (sorted.map(t=>t.id).join('|')!==prevOrder){ stateManager.replaceAll(sorted, ACTION.INITIAL_REORDER); }}
+  if (stateManager.todos.length>1){
+    const prevOrder = stateManager.todos.map(t=>t.id).join('|');
+    const sorted = stateManager.todos.slice().sort((a,b)=> b.createdAt - a.createdAt);
+    if (sorted.map(t=>t.id).join('|')!==prevOrder){
+      stateManager.replaceAll(sorted, ACTION.INITIAL_REORDER);
+    }
+  }
   loadTheme();
   initEvents();
   rerender();
-  // Enable add button logic
   const addBtn = document.getElementById('add-btn'); if(addBtn) addBtn.disabled = !els.title.value.trim();
   document.body.dataset.todoBoot = 'module';
   console.log('[BeastTODO] init complete, todos:', stateManager.todos.length);
