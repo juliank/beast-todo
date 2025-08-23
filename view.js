@@ -3,8 +3,8 @@ import { isOverdue } from './util.js';
 // Returns the template element (kept for potential future extension)
 export function buildItemTemplate(doc){ return doc.getElementById('todo-item-template'); }
 
-export function render({ state, elements, opts }) {
-  const { todos, currentFilter, pageSize, currentPage, groupCompletedLast } = opts;
+export function render({ elements, opts }) {
+  const { todos, pageSize, currentPage } = opts; // state not needed here
   const list = elements.list;
   list.innerHTML='';
   const totalItems = todos.length;

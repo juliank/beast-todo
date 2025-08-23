@@ -3,7 +3,7 @@ console.log('[BeastTODO] main.js module loaded');
 import { loadTodos } from './storage.js';
 import { loadBooleanPref, saveBooleanPref, loadPref, savePref } from './prefs.js';
 import { State } from './state.js';
-import { isValidDateString } from './util.js';
+import { normalizeImported } from './import-normalize.js';
 import { render } from './view.js';
 import { collectElements } from './dom.js';
 
@@ -13,7 +13,7 @@ let currentFilter = 'all';
 let groupCompletedLast = true;
 let currentPage = 1;
 let pageSize = 10;
-let lastViewportH = window.innerHeight;
+let lastViewportH = (typeof window !== 'undefined') ? window.innerHeight : 0;
 let cachedSampleHeight = null;
 let totalPages = 1;
 
@@ -75,6 +75,8 @@ function updatePagination(meta){
 }
 
 /** Central render pipeline: compute page size, render, then update UI affordances */
+function announce(msg){ if(!els.status) return; els.status.textContent = msg; clearTimeout(announce._t); if(msg) announce._t = setTimeout(()=>{ els.status.textContent=''; }, 4000); }
+
 function rerender(){
   try {
     const visible = getVisibleTodos();
@@ -245,30 +247,3 @@ function init(){
 }
 
 document.addEventListener('DOMContentLoaded', init);
-
-// ---------- Import normalization ----------
-function normalizeImported(raw){
-  const data = JSON.parse(raw);
-  if(!Array.isArray(data)) throw new Error('Invalid');
-  const MAX=5000;
-  const seen=new Set();
-  const valid=[];
-  for(const item of data){
-    if(!item || typeof item.title!=='string') continue;
-    let id = (item.id && typeof item.id==='string')? item.id : null;
-    if(!id || seen.has(id)) id = (crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2));
-    seen.add(id);
-    valid.push({ ...item, id });
-    if(valid.length>=MAX) break;
-  }
-  const now=Date.now();
-  return valid.map(v=>({
-    id: v.id,
-    title: String(v.title).trim().slice(0,200)||'Untitled',
-    description: v.description? String(v.description).slice(0,500):'',
-    completed: !!v.completed,
-    createdAt: typeof v.createdAt==='number'? v.createdAt: now,
-    updatedAt: typeof v.updatedAt==='number'? v.updatedAt: now,
-    due: isValidDateString(v.due)? v.due: null
-  }));
-}

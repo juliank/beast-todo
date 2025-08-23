@@ -1,4 +1,5 @@
 /* Beast TODO legacy bundle (fallback for file:// or non-module environments) */
+/* eslint-disable no-empty */
 (function(){
   'use strict';
   // ===== Constants =====

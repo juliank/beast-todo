@@ -78,5 +78,24 @@ All data stays in your browser's `localStorage` under key `beast_todos_v1`.
 
 This ensures the app stays usable when strict `file://` policies (notably Firefox) block module subresource requests.
 
+## Development
+### Linting
+ESLint is configured with a minimal ruleset (see `.eslintrc.json`). Run:
+```
+npm run lint
+```
+Auto-fix (where safe):
+```
+npm run lint:fix
+```
+
+### Tests
+Lightweight, dependency-free tests exercise core logic (state mutations, undo, import normalization, date validation).
+Run:
+```
+npm test
+```
+All tests are simple Node scripts under `test/` – no DOM required.
+
 ## License
 MIT

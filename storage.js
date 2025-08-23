@@ -6,8 +6,8 @@ export function loadTodos() {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
-  } catch { return []; }
+  } catch { /* ignore parse error */ return []; }
 }
 export function saveTodos(todos) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(todos)); } catch {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(todos)); } catch { /* ignore */ }
 }

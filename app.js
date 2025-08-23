@@ -1,4 +1,5 @@
-/* Beast TODO App - Vanilla JS */
+/* Beast TODO App - Vanilla JS (legacy monolith) */
+/* eslint-disable no-unused-vars, no-empty */
 (function() {
   'use strict';
 
