@@ -1,15 +1,36 @@
 {
   "env": { "browser": true, "es2022": true, "node": true },
-  "extends": ["eslint:recommended"],
-  "parserOptions": { "ecmaVersion": 2022, "sourceType": "module" },
+  "parser": "@typescript-eslint/parser",
+  "plugins": ["@typescript-eslint", "import", "promise", "security"],
+  "extends": [
+    "eslint:recommended",
+    "plugin:@typescript-eslint/recommended",
+    "plugin:import/recommended",
+    "plugin:promise/recommended",
+    "plugin:security/recommended",
+    "prettier"
+  ],
+  "settings": {
+    "import/resolver": {
+      "typescript": {},
+      "node": { "extensions": [".js", ".ts"] }
+    }
+  },
+  "parserOptions": { "ecmaVersion": 2022, "sourceType": "module", "project": ["./tsconfig.json"] },
   "rules": {
-    "no-unused-vars": ["warn", { "args": "none", "ignoreRestSiblings": true }],
     "no-console": ["warn", { "allow": ["warn", "error"] }],
     "eqeqeq": ["error", "always"],
     "curly": ["error", "all"],
     "no-var": "error",
     "prefer-const": "warn",
-  "object-shorthand": "warn",
-  "no-undef": "error"
-  }
+    "object-shorthand": "warn",
+    "import/order": ["warn", { "alphabetize": { "order": "asc", "caseInsensitive": true } }],
+    "@typescript-eslint/no-unused-vars": ["warn", { "args": "none", "ignoreRestSiblings": true }]
+  },
+  "overrides": [
+    {
+      "files": ["*.test.ts", "**/__tests__/**"],
+      "rules": { "no-console": "off" }
+    }
+  ]
 }
