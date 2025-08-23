@@ -1,9 +1,7 @@
 import { isOverdue } from './util.js';
-import { ACTION } from './constants.js';
 
-export function buildItemTemplate(doc){
-  return doc.getElementById('todo-item-template');
-}
+// Returns the template element (kept for potential future extension)
+export function buildItemTemplate(doc){ return doc.getElementById('todo-item-template'); }
 
 export function render({ state, elements, opts }) {
   const { todos, currentFilter, pageSize, currentPage, groupCompletedLast } = opts;

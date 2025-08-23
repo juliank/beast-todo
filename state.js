@@ -7,10 +7,12 @@ export class State {
     this.todos = initial;
     this.history = [];
   }
+  /** Push an entry onto the undo history (capped) */
   pushHistory(entry) {
     this.history.push(entry);
     if (this.history.length > HISTORY_LIMIT) this.history.shift();
   }
+  /** Create a new todo (added to top) */
   add({ title, description='', due=null }) {
     const now = Date.now();
     const todo = { id: uuidv4(), title, description, completed:false, createdAt: now, updatedAt: now, due };
@@ -19,6 +21,7 @@ export class State {
     saveTodos(this.todos);
     return todo;
   }
+  /** Apply partial update to a todo if something actually changed */
   update(id, patch) {
     const idx = this.todos.findIndex(t => t.id === id);
     if (idx === -1) return;
@@ -30,6 +33,7 @@ export class State {
     this.pushHistory({ type: ACTION.UPDATE, before: prev, after: { ...this.todos[idx] } });
     saveTodos(this.todos);
   }
+  /** Remove a todo by id */
   remove(id) {
     const idx = this.todos.findIndex(t => t.id === id);
     if (idx === -1) return;
@@ -37,6 +41,7 @@ export class State {
     this.pushHistory({ type: ACTION.DELETE, todo: removed, index: idx });
     saveTodos(this.todos);
   }
+  /** Reorder by moving item from one index to another (records full order snapshot) */
   reorder(fromIndex, toIndex) {
     if (toIndex < 0 || toIndex >= this.todos.length || fromIndex===toIndex) return;
     const prevOrder = this.todos.map(t=>t.id);
@@ -45,18 +50,21 @@ export class State {
     this.pushHistory({ type: ACTION.REORDER, prevOrder, nextOrder: this.todos.map(t=>t.id) });
     saveTodos(this.todos);
   }
+  /** Remove all completed todos (history keeps full previous list) */
   clearCompleted() {
     const prev = this.todos.slice();
     this.todos = this.todos.filter(t => !t.completed);
     this.pushHistory({ type: ACTION.CLEAR_COMPLETED, prev });
     saveTodos(this.todos);
   }
+  /** Replace entire list (import, initial reorder, etc.) */
   replaceAll(newTodos, historyType=ACTION.IMPORT) {
     const prev = this.todos.slice();
     this.todos = newTodos;
     this.pushHistory({ type: historyType, prev });
     saveTodos(this.todos);
   }
+  /** Sort by due date (earliest first, then creation) */
   sortDue() {
     const prev = this.todos.slice();
     this.todos.sort((a,b)=>{
@@ -68,6 +76,7 @@ export class State {
     this.pushHistory({ type: ACTION.SORT_DUE, prev });
     saveTodos(this.todos);
   }
+  /** Undo last mutation; returns summary describing whether a change occurred */
   undo() {
     const action = this.history.pop();
     if (!action) return { changed:false };

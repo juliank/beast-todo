@@ -1,11 +1,12 @@
-import { STORAGE_KEY, THEME_KEY, GROUP_KEY, ACTION, LAYOUT } from './constants.js';
+import { THEME_KEY, GROUP_KEY, ACTION, LAYOUT } from './constants.js';
 console.log('[BeastTODO] main.js module loaded');
-import { loadTodos, saveTodos } from './storage.js';
+import { loadTodos } from './storage.js';
 import { loadBooleanPref, saveBooleanPref, loadPref, savePref } from './prefs.js';
 import { State } from './state.js';
 import { isValidDateString } from './util.js';
 import { render } from './view.js';
 
+/** @type {State} */
 let stateManager;
 let currentFilter = 'all';
 let groupCompletedLast = true;
@@ -19,8 +20,16 @@ const els = {};
 
 function q(id){ return document.getElementById(id); }
 
-function announce(msg){ if (!els.status) return; els.status.textContent = msg; clearTimeout(announce._t); if (msg) announce._t = setTimeout(()=>{ els.status.textContent=''; }, 4000); }
+function announce(msg){
+  if (!els.status) return;
+  els.status.textContent = msg;
+  clearTimeout(announce._t);
+  if (msg) announce._t = setTimeout(()=>{ els.status.textContent=''; }, 4000);
+}
 
+/**
+ * Compute adaptive page size based on available vertical space and a sampled item height.
+ */
 function computePageSize(data){
   try {
     const listTop = els.list.getBoundingClientRect().top;
@@ -39,6 +48,7 @@ function computePageSize(data){
   } catch { pageSize = 10; }
 }
 
+/** Derive filtered + optionally grouped todo array */
 function getVisibleTodos(){
   let arr;
   const todos = stateManager.todos;
@@ -72,6 +82,7 @@ function updatePagination(meta){
   els.pageNext.disabled = currentPage>=totalPages;
 }
 
+/** Central render pipeline: compute page size, render, then update UI affordances */
 function rerender(){
   try {
     const visible = getVisibleTodos();
@@ -130,13 +141,28 @@ function handleAdd(e){
   rerender();
 }
 
+/** Wire all DOM event handlers (delegated where practical) */
 function initEvents(){
   els.form.addEventListener('submit', handleAdd);
   els.description.addEventListener('keydown', e => { if (e.key==='Enter' && !e.shiftKey){ e.preventDefault(); handleAdd(e); } });
   els.clearCompleted.addEventListener('click', () => { const c = stateManager.todos.filter(t=>t.completed).length; if(!c){announce('No completed tasks to clear'); return;} if (confirm(`Clear ${c} completed task${c!==1?'s':''}?`)){ stateManager.clearCompleted(); rerender(); announce('Cleared completed tasks'); } });
   els.exportBtn.addEventListener('click', () => { const blob = new Blob([JSON.stringify(stateManager.todos,null,2)], { type:'application/json' }); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='todos-export.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); announce('Exported JSON'); });
   els.importBtn.addEventListener('click', ()=> els.importFile.click());
-  els.importFile.addEventListener('change', () => { const file = els.importFile.files[0]; if(!file) return; const reader = new FileReader(); reader.onload = ev => { try { const data = JSON.parse(ev.target.result); if(!Array.isArray(data)) throw new Error('Invalid'); const MAX=5000; const seen=new Set(); const valid=[]; for(const item of data){ if(!item || typeof item.title!=='string') continue; let id = (item.id && typeof item.id==='string')? item.id:null; if(!id || seen.has(id)) id = crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2); seen.add(id); valid.push({ ...item, id }); if(valid.length>=MAX) break; } const now=Date.now(); const normalized = valid.map(v=>({ id: v.id, title: String(v.title).trim().slice(0,200)||'Untitled', description: v.description? String(v.description).slice(0,500):'', completed: !!v.completed, createdAt: typeof v.createdAt==='number'? v.createdAt: now, updatedAt: typeof v.updatedAt==='number'? v.updatedAt: now, due: isValidDateString(v.due)? v.due: null })); stateManager.replaceAll(normalized, ACTION.IMPORT); rerender(); announce(`Imported ${normalized.length} task${normalized.length!==1?'s':''}`); } catch { announce('Import failed'); } finally { els.importFile.value=''; } }; reader.readAsText(file); });
+  els.importFile.addEventListener('change', () => {
+    const file = els.importFile.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const normalized = normalizeImported(ev.target.result);
+        stateManager.replaceAll(normalized, ACTION.IMPORT);
+        rerender();
+        announce(`Imported ${normalized.length} task${normalized.length!==1?'s':''}`);
+      } catch { announce('Import failed'); }
+      finally { els.importFile.value=''; }
+    };
+    reader.readAsText(file);
+  });
   els.sortDue.addEventListener('click', () => { stateManager.sortDue(); rerender(); announce('Sorted by due date'); });
   els.undoBtn.addEventListener('click', () => { const r = stateManager.undo(); if (r.changed){ rerender(); announce(r.info); } });
   document.addEventListener('keydown', e => { if((e.ctrlKey||e.metaKey)&& e.key.toLowerCase()==='z'){ e.preventDefault(); const r=stateManager.undo(); if(r.changed){ rerender(); announce(r.info); } } });
@@ -170,11 +196,41 @@ function initEvents(){
   window.addEventListener('resize', () => { if(window.innerHeight!== lastViewportH){ lastViewportH = window.innerHeight; cachedSampleHeight=null; currentPage=1; rerender(); } });
 }
 
-function reorderIfVisible(id, delta){ if(currentFilter!=='all') return; const idx = stateManager.todos.findIndex(t=>t.id===id); if(idx===-1) return; stateManager.reorder(idx, idx+delta); rerender(); }
+function reorderIfVisible(id, delta){
+  if(currentFilter!=='all') return;
+  const idx = stateManager.todos.findIndex(t=>t.id===id);
+  if(idx===-1) return;
+  stateManager.reorder(idx, idx+delta);
+  rerender();
+}
 
-function enterEdit(li, todo){ const form = li.querySelector('.edit-form'); const view = li.querySelector('.view-mode'); const titleInput = li.querySelector('.edit-title'); const descInput = li.querySelector('.edit-description'); const dueInput = li.querySelector('.edit-due'); titleInput.value = todo.title; descInput.value= todo.description; if(dueInput) dueInput.value = todo.due||''; form.hidden=false; view.hidden=true; titleInput.focus(); }
-function exitEdit(li){ const form = li.querySelector('.edit-form'); const view = li.querySelector('.view-mode'); form.hidden=true; view.hidden=false; li.querySelector('button.edit').focus(); }
-function submitEdit(li, id){ const title = li.querySelector('.edit-title').value.trim(); if(!title){ li.querySelector('.edit-title').focus(); return; } const desc = li.querySelector('.edit-description').value.trim(); const dueInput = li.querySelector('.edit-due'); const due = dueInput && dueInput.value ? dueInput.value : null; stateManager.update(id,{ title, description: desc, due }); rerender(); const target = [...els.list.children].find(c=>c.dataset.id===id); if(target){ const btn=target.querySelector('button.edit'); if(btn) btn.focus(); } }
+function enterEdit(li, todo){
+  const form = li.querySelector('.edit-form');
+  const view = li.querySelector('.view-mode');
+  const titleInput = li.querySelector('.edit-title');
+  const descInput = li.querySelector('.edit-description');
+  const dueInput = li.querySelector('.edit-due');
+  titleInput.value = todo.title;
+  descInput.value= todo.description;
+  if(dueInput) dueInput.value = todo.due||'';
+  form.hidden=false; view.hidden=true; titleInput.focus();
+}
+function exitEdit(li){
+  const form = li.querySelector('.edit-form');
+  const view = li.querySelector('.view-mode');
+  form.hidden=true; view.hidden=false;
+  const btn = li.querySelector('button.edit'); if(btn) btn.focus();
+}
+function submitEdit(li, id){
+  const title = li.querySelector('.edit-title').value.trim();
+  if(!title){ li.querySelector('.edit-title').focus(); return; }
+  const desc = li.querySelector('.edit-description').value.trim();
+  const dueInput = li.querySelector('.edit-due');
+  const due = dueInput && dueInput.value ? dueInput.value : null;
+  stateManager.update(id,{ title, description: desc, due });
+  rerender();
+  const target = [...els.list.children].find(c=>c.dataset.id===id); if(target){ const btn=target.querySelector('button.edit'); if(btn) btn.focus(); }
+}
 
 function init(){
   console.log('[BeastTODO] init start');
@@ -196,3 +252,30 @@ function init(){
 }
 
 document.addEventListener('DOMContentLoaded', init);
+
+// ---------- Import normalization ----------
+function normalizeImported(raw){
+  const data = JSON.parse(raw);
+  if(!Array.isArray(data)) throw new Error('Invalid');
+  const MAX=5000;
+  const seen=new Set();
+  const valid=[];
+  for(const item of data){
+    if(!item || typeof item.title!=='string') continue;
+    let id = (item.id && typeof item.id==='string')? item.id : null;
+    if(!id || seen.has(id)) id = (crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2));
+    seen.add(id);
+    valid.push({ ...item, id });
+    if(valid.length>=MAX) break;
+  }
+  const now=Date.now();
+  return valid.map(v=>({
+    id: v.id,
+    title: String(v.title).trim().slice(0,200)||'Untitled',
+    description: v.description? String(v.description).slice(0,500):'',
+    completed: !!v.completed,
+    createdAt: typeof v.createdAt==='number'? v.createdAt: now,
+    updatedAt: typeof v.updatedAt==='number'? v.updatedAt: now,
+    due: isValidDateString(v.due)? v.due: null
+  }));
+}

@@ -1,5 +1,3 @@
-import { GROUP_KEY, THEME_KEY } from './constants.js';
-
 export function loadPref(key, fallback) {
   try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch { return fallback; }
 }
