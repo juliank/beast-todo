@@ -1,8 +1,8 @@
 import { THEME_KEY, GROUP_KEY, ACTION, LAYOUT } from './constants.js';
 console.log('[BeastTODO] main.js module loaded');
-import { loadTodos } from './storage.js';
+import { loadTodos } from './src/storage.js';
 import { loadBooleanPref, saveBooleanPref, loadPref, savePref } from './prefs.js';
-import { State } from './state.js';
+import { State } from './src/state.js';
 import { normalizeImported } from './import-normalize.js';
 import { render } from './view.js';
 import { collectElements } from './dom.js';

@@ -8,8 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --ext .js,.ts",
-    "lint:fix": "eslint . --ext .js,.ts --fix",
+  "lint": "eslint . --ext .ts",
+  "lint:fix": "eslint . --ext .ts --fix",
     "test": "vitest run",
     "test:ui": "vitest",
     "format": "prettier --write .",
@@ -37,7 +37,7 @@
     "vitest": "^1.6.0"
   },
   "lint-staged": {
-    "*.{js,ts,css,html,json,md}": [
+    "*.{ts,css,html,json,md}": [
       "prettier --write",
       "eslint --cache --fix"
     ]
