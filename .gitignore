@@ -4,3 +4,33 @@ dist/
 coverage/
 *.log
 *.tsbuildinfo
+# Playwright outputs
+playwright-report/
+test-results/
+blob-report/
+*.trace.zip
+*.webm
+*.mp4
+
+# Editor / IDE
+.vscode/
+.idea/
+
+# OS cruft
+.DS_Store
+Thumbs.db
+
+# Logs (extended)
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+
+# Environment files
+.env
+.env.local
+
+# Editor swap files
+*.swp
+*.swo
