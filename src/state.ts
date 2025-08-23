@@ -1,7 +1,18 @@
 import { ACTION, HISTORY_LIMIT } from './constants.js';
 import { saveTodos } from './storage.js';
 import { uuidv4 } from './util.js';
-import type { Todo, HistoryEntry } from './types.d.ts';
+import type {
+  Todo,
+  HistoryEntry,
+  HistoryEntryAdd,
+  HistoryEntryDelete,
+  HistoryEntryUpdate,
+  HistoryEntryReorder,
+  HistoryEntryClearCompleted,
+  HistoryEntryImport,
+  HistoryEntrySortDue,
+  HistoryEntryInitialReorder
+} from './types.d.ts';
 
 export class State {
   todos: Todo[];
@@ -18,7 +29,7 @@ export class State {
     const now = Date.now();
     const todo: Todo = { id: uuidv4(), title, description, completed: false, createdAt: now, updatedAt: now, due };
     this.todos.unshift(todo);
-    this.pushHistory({ type: ACTION.ADD, id: todo.id } as any);
+    this.pushHistory({ type: ACTION.ADD, id: todo.id });
     void saveTodos(this.todos);
     return todo;
   }
@@ -27,17 +38,17 @@ export class State {
     if (idx === -1) return;
     const prev = { ...this.todos[idx] } as Todo;
     const next = { ...prev, ...patch } as Todo;
-    const changed = Object.keys(patch).some(k => (next as any)[k] !== (prev as any)[k]);
+  const changed = (Object.keys(patch) as (keyof Todo)[]).some(k => next[k] !== prev[k]);
     if (!changed) return;
     this.todos[idx] = { ...next, updatedAt: Date.now() };
-    this.pushHistory({ type: ACTION.UPDATE, before: prev, after: { ...this.todos[idx] } } as any);
+    this.pushHistory({ type: ACTION.UPDATE, before: prev, after: { ...this.todos[idx] } });
     void saveTodos(this.todos);
   }
   remove(id: string): void {
     const idx = this.todos.findIndex(t => t.id === id);
     if (idx === -1) return;
     const [removed] = this.todos.splice(idx,1);
-    this.pushHistory({ type: ACTION.DELETE, todo: removed, index: idx } as any);
+    this.pushHistory({ type: ACTION.DELETE, todo: removed, index: idx });
     void saveTodos(this.todos);
   }
   reorder(fromIndex: number, toIndex: number): void {
@@ -45,19 +56,23 @@ export class State {
     const prevOrder = this.todos.map(t=>t.id);
     const [item] = this.todos.splice(fromIndex,1);
     this.todos.splice(toIndex,0,item);
-    this.pushHistory({ type: ACTION.REORDER, prevOrder, nextOrder: this.todos.map(t=>t.id) } as any);
+    this.pushHistory({ type: ACTION.REORDER, prevOrder, nextOrder: this.todos.map(t=>t.id) });
     void saveTodos(this.todos);
   }
   clearCompleted(): void {
     const prev = this.todos.slice();
     this.todos = this.todos.filter(t => !t.completed);
-    this.pushHistory({ type: ACTION.CLEAR_COMPLETED, prev } as any);
+    this.pushHistory({ type: ACTION.CLEAR_COMPLETED, prev });
     void saveTodos(this.todos);
   }
-  replaceAll(newTodos: Todo[], historyType: typeof ACTION[keyof typeof ACTION] = ACTION.IMPORT): void {
+  replaceAll(newTodos: Todo[], historyType: typeof ACTION.IMPORT | typeof ACTION.INITIAL_REORDER = ACTION.IMPORT): void {
     const prev = this.todos.slice();
     this.todos = newTodos;
-    this.pushHistory({ type: historyType, prev } as any);
+    if (historyType === ACTION.IMPORT) {
+      this.pushHistory({ type: ACTION.IMPORT, prev });
+    } else {
+      this.pushHistory({ type: ACTION.INITIAL_REORDER, prev });
+    }
     void saveTodos(this.todos);
   }
   sortDue(): void {
@@ -68,47 +83,80 @@ export class State {
       if (a.due === b.due) return a.createdAt - b.createdAt;
       return a.due.localeCompare(b.due);
     });
-    this.pushHistory({ type: ACTION.SORT_DUE, prev } as any);
+    this.pushHistory({ type: ACTION.SORT_DUE, prev });
     void saveTodos(this.todos);
   }
   undo(): { changed: boolean; info?: string } {
     const action = this.history.pop();
-    if (!action) return { changed:false };
-    switch(action.type){
-      case ACTION.ADD: {
-        const idx = this.todos.findIndex(t => t.id === (action as any).id);
-        if (idx!==-1) this.todos.splice(idx,1);
-        void saveTodos(this.todos); return { changed:true, info:'Undid add' };
-      }
-      case ACTION.DELETE: {
-        const a = action as any; this.todos.splice(a.index,0,a.todo);
-        void saveTodos(this.todos); return { changed:true, info:'Undid delete' };
-      }
-      case ACTION.UPDATE: {
-        const a = action as any; const idx = this.todos.findIndex(t=>t.id===a.after.id);
-        if (idx!==-1) this.todos[idx]=a.before;
-        void saveTodos(this.todos); return { changed:true, info:'Undid edit' };
-      }
-      case ACTION.REORDER: {
-        const a = action as any;
-        if (Array.isArray(a.prevOrder)) {
-          const map = new Map(this.todos.map(t=>[t.id,t]));
-            const restored: Todo[] = [];
-            for(const id of a.prevOrder){ if(map.has(id)){ restored.push(map.get(id)!); map.delete(id);} }
-            for(const remaining of map.values()) restored.push(remaining);
-            this.todos = restored; void saveTodos(this.todos); return { changed:true, info:'Undid reorder' };
+    if (!action) return { changed: false };
+    switch (action.type) {
+      case ACTION.ADD: { // HistoryEntryAdd
+        const idx = this.todos.findIndex(t => t.id === (action as HistoryEntryAdd).id);
+        if (idx !== -1) {
+          this.todos.splice(idx, 1);
         }
-        break;
+        void saveTodos(this.todos);
+        return { changed: true, info: 'Undid add' };
       }
-      case ACTION.CLEAR_COMPLETED: {
-        const a = action as any; this.todos = a.prev; void saveTodos(this.todos); return { changed:true, info:'Undid clear completed' };
+      case ACTION.DELETE: { // HistoryEntryDelete
+        const a = action as HistoryEntryDelete;
+        this.todos.splice(a.index, 0, a.todo);
+        void saveTodos(this.todos);
+        return { changed: true, info: 'Undid delete' };
       }
-      case ACTION.IMPORT:
-      case ACTION.SORT_DUE:
-      case ACTION.INITIAL_REORDER: {
-        const a = action as any; this.todos = a.prev; void saveTodos(this.todos); return { changed:true, info:'Undid list change' };
+      case ACTION.UPDATE: { // HistoryEntryUpdate
+        const a = action as HistoryEntryUpdate;
+        const idx = this.todos.findIndex(t => t.id === a.after.id);
+        if (idx !== -1) {
+          this.todos[idx] = a.before;
+        }
+        void saveTodos(this.todos);
+        return { changed: true, info: 'Undid edit' };
       }
+      case ACTION.REORDER: { // HistoryEntryReorder
+        const a = action as HistoryEntryReorder;
+        const map = new Map(this.todos.map(t => [t.id, t] as const));
+        const restored: Todo[] = [];
+        for (const id of a.prevOrder) {
+          const item = map.get(id);
+            if (item) {
+              restored.push(item);
+              map.delete(id);
+            }
+        }
+        for (const remaining of map.values()) {
+          restored.push(remaining);
+        }
+        this.todos = restored;
+        void saveTodos(this.todos);
+        return { changed: true, info: 'Undid reorder' };
+      }
+      case ACTION.CLEAR_COMPLETED: { // HistoryEntryClearCompleted
+        const a = action as HistoryEntryClearCompleted;
+        this.todos = a.prev;
+        void saveTodos(this.todos);
+        return { changed: true, info: 'Undid clear completed' };
+      }
+      case ACTION.IMPORT: { // HistoryEntryImport
+        const a = action as HistoryEntryImport;
+        this.todos = a.prev;
+        void saveTodos(this.todos);
+        return { changed: true, info: 'Undid list change' };
+      }
+      case ACTION.SORT_DUE: { // HistoryEntrySortDue
+        const a = action as HistoryEntrySortDue;
+        this.todos = a.prev;
+        void saveTodos(this.todos);
+        return { changed: true, info: 'Undid list change' };
+      }
+      case ACTION.INITIAL_REORDER: { // HistoryEntryInitialReorder
+        const a = action as HistoryEntryInitialReorder;
+        this.todos = a.prev;
+        void saveTodos(this.todos);
+        return { changed: true, info: 'Undid list change' };
+      }
+      default:
+        return { changed: false };
     }
-    return { changed:false };
   }
 }
