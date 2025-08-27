@@ -36,21 +36,25 @@ test.describe('Advanced interactions', () => {
     expect(firstTitle).toBe('Soon');
   });
 
-  test('drag & drop reorder (All view)', async ({ page, browserName }) => {
+  test('drag & drop reorder (All view)', async ({ page }) => {
     await add(page, 'AAA');
     await add(page, 'BBB');
     await add(page, 'CCC');
     const list = page.locator('#todo-list li');
-    // Drag top item (CCC) below bottom (AAA) -> new order should end with CCC
-    const dragSource = list.first();
-    const dragTarget = list.last();
-    // Fallback manual DnD using dispatch if native not fully supported in headless
-    await dragSource.dispatchEvent('dragstart', { dataTransfer: { setData: () => {}, effectAllowed: 'move' } });
-    await dragTarget.dispatchEvent('dragover', { dataTransfer: { getData: () => 'ignored' } });
-    await dragTarget.dispatchEvent('drop', { dataTransfer: { getData: () => dragSource.getAttribute('data-id') } });
-    await dragSource.dispatchEvent('dragend');
-    // Re-render may have changed ordering
-    const titles = await list.locator('.title').allTextContents();
-    expect(titles[titles.length-1]).toBeDefined();
+    const before = await list.locator('.title').allTextContents();
+    // Attempt native drag first (may not always reorder if app relies on custom handlers)
+    try {
+      await list.nth(0).dragTo(list.nth(2));
+    } catch {
+      // Fallback manual DnD events
+      const dragSource = list.first();
+      const dragTarget = list.last();
+      await dragSource.dispatchEvent('dragstart', { dataTransfer: { setData: () => {}, effectAllowed: 'move' } });
+      await dragTarget.dispatchEvent('dragover', { dataTransfer: { getData: () => 'ignored' } });
+      await dragTarget.dispatchEvent('drop', { dataTransfer: { getData: () => dragSource.getAttribute('data-id') } });
+      await dragSource.dispatchEvent('dragend');
+    }
+    const after = await list.locator('.title').allTextContents();
+    expect(after).not.toEqual(before);
   });
 });
