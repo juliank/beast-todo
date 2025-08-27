@@ -1,6 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, Page } from '@playwright/test';
 
-async function add(page, title: string, due?: string){
+async function add(page: Page, title: string, due?: string){
   await page.getByPlaceholder('What needs to be done?').fill(title);
   if(due){
     await page.getByLabel('Due date (optional)').fill(due);
@@ -75,5 +75,36 @@ test.describe('Advanced interactions', () => {
     const secondPageTitles = await page.locator('#todo-list li .title').allTextContents();
     // Simple difference assertion
     expect(secondPageTitles).not.toEqual(firstPageTitles);
+  });
+
+  test('reorder across pages persists after navigation', async ({ page }) => {
+    // Populate enough tasks for multiple pages
+    for (let i = 1; i <= 30; i++) {
+      await add(page, `Multi ${i}`);
+    }
+    // Capture an item near end of page 1
+    const firstPageTitles = await page.locator('#todo-list li .title').allTextContents();
+    const movedTitle = firstPageTitles[0]; // top item on first page
+    // Move top item down within visible list (simulate reorder)
+    const list = page.locator('#todo-list li');
+    try {
+      await list.nth(0).dragTo(list.nth(Math.min(4, await list.count()-1)));
+    } catch {
+      const dragSource = list.first();
+      const dragTarget = list.nth(Math.min(4, await list.count()-1));
+      await dragSource.dispatchEvent('dragstart', { dataTransfer: { setData: () => {}, effectAllowed: 'move' } });
+      await dragTarget.dispatchEvent('dragover', { dataTransfer: { getData: () => 'ignored' } });
+      await dragTarget.dispatchEvent('drop', { dataTransfer: { getData: () => dragSource.getAttribute('data-id') } });
+      await dragSource.dispatchEvent('dragend');
+    }
+    const afterReorder = await page.locator('#todo-list li .title').allTextContents();
+    expect(afterReorder[0]).not.toBe(movedTitle); // ensure reorder happened
+
+    // Navigate to page 2 then back to page 1
+    await page.locator('#page-next').click();
+    await page.locator('#page-prev').click();
+
+    const afterReturn = await page.locator('#todo-list li .title').allTextContents();
+    expect(afterReturn[0]).not.toBe(movedTitle); // change persisted
   });
 });
