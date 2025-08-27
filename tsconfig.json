@@ -14,6 +14,6 @@
     "checkJs": true,
     "noEmit": true
   },
-    "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "e2e/**/*.ts", "global.d.ts"],
     "exclude": ["node_modules", "test", "playwright.config.ts", "vitest.config.ts", "dist"]
 }

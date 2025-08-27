@@ -1,3 +1,5 @@
+// Deprecated legacy JS preferences module. See src/prefs.ts.
+
 export function loadPref(key, fallback) {
   try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch { /* ignore storage errors */ return fallback; }
 }

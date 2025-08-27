@@ -1,3 +1,5 @@
+// Deprecated legacy JS view module. See src/view.ts.
+
 import { isOverdue } from './util.js';
 
 // Returns the template element (kept for potential future extension)

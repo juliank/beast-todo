@@ -1,3 +1,5 @@
+// Deprecated legacy JS storage module. See src/storage.ts.
+
 import { STORAGE_KEY } from './constants.js';
 
 export function loadTodos() {

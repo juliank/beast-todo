@@ -14,11 +14,13 @@
     "test:ui": "vitest",
     "format": "prettier --write .",
     "e2e": "playwright test",
+  "e2e:a11y": "playwright test e2e/a11y.spec.ts",
     "prepare": "husky install"
   },
   "devDependencies": {
     "@eslint/js": "^9.34.0",
     "@playwright/test": "^1.46.0",
+  "@axe-core/playwright": "^4.9.0",
     "@types/node": "^24.3.0",
     "@typescript-eslint/eslint-plugin": "^7.0.0",
     "@typescript-eslint/parser": "^7.0.0",

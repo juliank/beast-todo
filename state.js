@@ -1,3 +1,5 @@
+// Deprecated legacy JS version of state manager. See src/state.ts for active implementation.
+
 import { ACTION, HISTORY_LIMIT } from './constants.js';
 import { saveTodos } from './storage.js';
 import { uuidv4 } from './util.js';

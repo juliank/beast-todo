@@ -1,3 +1,5 @@
+// Deprecated legacy JS DOM helpers. See src/dom.ts.
+
 // DOM utilities: single responsibility for querying and returning required elements
 export function collectElements(){
   const q = id => document.getElementById(id);

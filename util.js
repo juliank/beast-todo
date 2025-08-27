@@ -1,3 +1,5 @@
+// Deprecated legacy JS utilities. See src/util.ts.
+
 export function uuidv4() {
   if (typeof window !== 'undefined' && window.crypto && crypto.randomUUID) return crypto.randomUUID();
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{

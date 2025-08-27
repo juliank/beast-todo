@@ -1,3 +1,5 @@
+// Deprecated legacy JS import normalization. See src/import-normalize.ts.
+
 import { isValidDateString } from './util.js';
 
 // Normalize imported raw JSON string of todos; returns validated array.

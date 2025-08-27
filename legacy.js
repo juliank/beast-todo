@@ -1,5 +1,5 @@
-/* Beast TODO legacy bundle (fallback for file:// or non-module environments) */
-/* eslint-disable no-empty */
+// Deprecated legacy compatibility script. Modern TypeScript modules supersede this file.
+
 (function(){
   'use strict';
   // ===== Constants =====

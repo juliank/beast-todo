@@ -89,6 +89,7 @@ Primary: IndexedDB via localforage (store name `todos`). Mirrored to `localStora
 ## Accessibility Notes
 - Drag handle announces movement via status region.
 - List itself is not aria-live to reduce noise; status updates summarize changes.
+ - Automated a11y regression tests run with axe-core via Playwright (`npm run e2e:a11y`) scanning for critical & serious issues (color contrast rule intentionally disabled for now).
 
 ## Browser Support
 Modern evergreen browsers. UUID polyfill provided if `crypto.randomUUID` unavailable.
