@@ -222,7 +222,7 @@ async function init(){
     const prevOrder = stateManager.todos.map(t=>t.id).join('|');
     const sorted = stateManager.todos.slice().sort((a,b)=> b.createdAt - a.createdAt);
     if (sorted.map(t=>t.id).join('|')!==prevOrder){
-  stateManager.replaceAll(sorted, ACTION.INITIAL_REORDER as any);
+      stateManager.replaceAll(sorted, ACTION.INITIAL_REORDER);
     }
   }
   loadTheme();
