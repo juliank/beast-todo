@@ -57,4 +57,23 @@ test.describe('Advanced interactions', () => {
     const after = await list.locator('.title').allTextContents();
     expect(after).not.toEqual(before);
   });
+
+  test('pagination appears and navigates between pages', async ({ page }) => {
+    // Add a bunch of tasks to exceed one page
+    for (let i = 1; i <= 25; i++) {
+      await add(page, `Paginated ${i}`);
+    }
+    const pagination = page.locator('#pagination');
+    await expect(pagination).toBeVisible();
+    const pageInfo = page.locator('#page-info');
+    const firstPageInfo = await pageInfo.textContent();
+    // Ensure we actually have at least 2 pages
+    expect(firstPageInfo || '').toMatch(/Page 1\/\d+/);
+    const firstPageTitles = await page.locator('#todo-list li .title').allTextContents();
+    await page.locator('#page-next').click();
+    await expect(pageInfo).not.toHaveText(firstPageInfo!); // page info changes
+    const secondPageTitles = await page.locator('#todo-list li .title').allTextContents();
+    // Simple difference assertion
+    expect(secondPageTitles).not.toEqual(firstPageTitles);
+  });
 });
