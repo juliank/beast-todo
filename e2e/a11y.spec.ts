@@ -1,28 +1,40 @@
 import { test, expect } from '@playwright/test';
-import { injectAxe, checkA11y, configureAxe } from '@axe-core/playwright';
+import AxeBuilder from '@axe-core/playwright';
 
-// Basic accessibility scan plus focused interaction flows
-// Skips color-contrast (often noisy without brand colors finalized)
-const axeConfig = {
-  rules: {
-    'color-contrast': { enabled: false },
-  },
-};
+// Utility to run an axe scan limited to serious/critical impacts, with color-contrast disabled
+interface AxeViolation {
+  id: string;
+  impact?: string;
+  nodes?: any[];
+}
+async function expectNoSeriousViolations(page: any, contextDescription: string) {
+  const Builder: any = AxeBuilder as any;
+  const results = await new Builder({ page })
+    .disableRules(['color-contrast'])
+    .include('body')
+    .analyze();
+  const serious = (results.violations as AxeViolation[]).filter((v) =>
+    ['serious', 'critical'].includes(v.impact || '')
+  );
+  if (serious.length) {
+    console.error(
+      `A11y violations (${contextDescription}):`,
+      serious.map((v: AxeViolation) => ({ id: v.id, impact: v.impact, nodes: v.nodes?.length }))
+    );
+  }
+  expect(
+    serious,
+    `${contextDescription} should have no serious/critical a11y violations`
+  ).toHaveLength(0);
+}
 
 test.describe('Accessibility', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await injectAxe(page);
-    await configureAxe(page, axeConfig);
   });
 
-  test('initial load has no critical a11y violations', async ({ page }) => {
-    await checkA11y(page, undefined, {
-      detailedReport: true,
-      detailedReportOptions: { html: true },
-      axeOptions: axeConfig,
-      includedImpacts: ['critical', 'serious'],
-    });
+  test('initial load has no critical/serious a11y violations', async ({ page }) => {
+    await expectNoSeriousViolations(page, 'initial load');
   });
 
   test('adding, editing, completing, and pagination retain a11y', async ({ page }) => {
@@ -33,7 +45,7 @@ test.describe('Accessibility', () => {
     for (let i = 1; i <= 8; i++) {
       await add(`Task ${i}`);
     }
-    await checkA11y(page, undefined, { includedImpacts: ['critical', 'serious'], axeOptions: axeConfig });
+    await expectNoSeriousViolations(page, 'after adding tasks');
 
     // Edit Task 1
     await page.click('li.todo-item:has-text("Task 1") button.edit');
@@ -41,7 +53,9 @@ test.describe('Accessibility', () => {
     await page.click('li.todo-item:has-text("Task 1") button.save');
 
     // Focus should return to edit button
-    const activeId = await page.evaluate(() => (document.activeElement as HTMLElement)?.className || '');
+    const activeId = await page.evaluate(
+      () => (document.activeElement as HTMLElement)?.className || ''
+    );
     expect(activeId).toContain('edit');
 
     // Complete Task 2
@@ -53,7 +67,7 @@ test.describe('Accessibility', () => {
       if (!nextDisabled) await page.click('#page-next');
     }
 
-    await checkA11y(page, undefined, { includedImpacts: ['critical', 'serious'], axeOptions: axeConfig });
+    await expectNoSeriousViolations(page, 'after edits + pagination');
   });
 
   test('theme toggle and undo maintain a11y', async ({ page }) => {
@@ -63,6 +77,6 @@ test.describe('Accessibility', () => {
     await page.click('#theme-toggle');
     // Undo shortcut
     await page.keyboard.press('Control+Z');
-    await checkA11y(page, undefined, { includedImpacts: ['critical', 'serious'], axeOptions: axeConfig });
+    await expectNoSeriousViolations(page, 'after theme toggle + undo');
   });
 });
